@@ -1,7 +1,7 @@
 # CLAUDE.md — Global Job Discovery Engine
 
 Local-first job discovery engine. Backend: FastAPI + PostgreSQL (SQLAlchemy 2.x, psycopg 3, Alembic).
-Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone and consumes `/api/*`.
+Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix components) consumes `/api/*`.
 
 ## Status
 - M1 (project foundation) — done.
@@ -12,6 +12,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - M7 (career-page crawler) — done. `docs/career-crawler.md`.
 - M8 (normalization, dedupe, lifecycle) — done. `docs/job-pipeline.md`.
 - M9 (candidate profile, two-stage matching) — done. `docs/matching.md`.
+- M10 (dashboard + read/aggregate API, manual application tracking) — done. `docs/dashboard.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -33,6 +34,8 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - `backend/migrations/` + `backend/alembic.ini` — Alembic; URL comes from app settings
 - `backend/tests/unit` (no DB) and `backend/tests/integration` (real PostgreSQL)
 - `scripts/check_db.py` — connectivity check
+- `frontend/src/` — `lib/api.ts` (axios + `ApiError`), `lib/useApi.ts`, `lib/types.ts`, `components/` (Layout, JobsBrowser, common states), `pages/` (one per route, lazy-loaded), `test/` (Vitest)
+- Dashboard API: `services/dashboard.py` (queries/aggregates), `services/applications.py`, `api/dashboard.py` (mounted after `api/jobs.py` so `/jobs/duplicates` is not shadowed)
 
 ## Rules
 - PostgreSQL only. Never add SQLite or cloud databases.
@@ -57,6 +60,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - Profile: `python scripts/manage_profile.py {list|show|import FILE|export|history|deactivate}`
 - Match: `python scripts/match_jobs.py {screen|evaluate|status|results|excluded|show|retry-failed|rescore}`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
+- Dashboard (in `frontend/`): `npm run dev` (5173) / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build`
 
 ## Collection rules
 - Check robots.txt before adding a provider/endpoint; never bypass auth, CAPTCHAs or anti-bot.
@@ -74,3 +78,10 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - Collection/crawling must never import or wait for matching; CLI unavailable/usage limit -> tasks stay pending.
 - Cache key = job hash + profile hash + model + prompt version; bump `claude.prompt_version` when the prompt/schema changes.
 - Never insert a real or fake candidate profile from code; profiles come from the user (API/import).
+
+## Dashboard rules (M10)
+- No sample/fake data in the UI or API; empty states explain which command fills the data.
+- Unknown values render as *Not stated*; never guess country, salary or experience.
+- Applications are tracked manually; nothing is ever submitted to an employer.
+- `/api/settings/public` must never expose the DB URL, credentials, paths or the Claude command.
+- Job filters live in the URL; lists are paginated server-side; aggregates are computed in SQL.

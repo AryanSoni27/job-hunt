@@ -22,8 +22,8 @@ from job_engine.ats import get_adapter
 from job_engine.ats.base import PayloadError, UnsupportedProviderError
 from job_engine.discovery import CompanyCandidate, discovery_sources
 from job_engine.discovery.csv_import import CsvFormatError
-from job_engine.models import Company, CompanyCareerSource, JobDiscoveryRun
-from job_engine.models.enums import DiscoveryRunType, DiscoverySource, ReviewStatus
+from job_engine.models import Company, CompanyCareerSource, Job, JobDiscoveryRun
+from job_engine.models.enums import DiscoveryRunType, DiscoverySource, JobStatus, ReviewStatus
 from job_engine.services.ats_detection import DetectedBoard, board_url, detect_board
 from job_engine.services.company_discovery import (
     CompanyDiscoveryService,
@@ -175,9 +175,16 @@ def list_companies(
         has = exists().where(CompanyCareerSource.company_id == Company.id)
         stmt = stmt.where(has if has_sources else ~has)
     total = session.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = session.scalars(stmt.order_by(Company.name, Company.id).limit(limit).offset(offset))
+    rows = session.scalars(stmt.order_by(Company.name, Company.id).limit(limit).offset(offset)).all()
+    ids = [c.id for c in rows]
+    sources = dict(session.execute(select(CompanyCareerSource.company_id, func.count())
+                                   .where(CompanyCareerSource.company_id.in_(ids))
+                                   .group_by(CompanyCareerSource.company_id)).all()) if ids else {}
+    jobs = dict(session.execute(select(Job.company_id, func.count()).where(
+        Job.company_id.in_(ids), Job.status == JobStatus.ACTIVE).group_by(Job.company_id)).all()) if ids else {}
     return {"total": total, "limit": limit, "offset": offset,
-            "items": [company_dict(c) for c in rows]}
+            "items": [company_dict(c) | {"source_count": sources.get(c.id, 0), "active_jobs": jobs.get(c.id, 0)}
+                      for c in rows]}
 
 
 @router.get("/companies/{company_id}")

@@ -14,6 +14,7 @@ A local-first engine for discovering jobs worldwide.
 - **M7** — Custom career-page crawler: JSON-LD / per-site CSS rules / conservative generic HTML extraction, optional Playwright rendering for JS shells, robots.txt + SSRF + size/depth/page limits, blocked pages recorded never bypassed; jobs go through the common ingest pipeline. See [docs/career-crawler.md](docs/career-crawler.md).
 - **M8** — Centralized normalization (titles, locations, remote, employment, explicit experience/salary, URLs, dates), layered conservative deduplication with audit (`job_duplicates`), closure only after repeated complete fetches + grace period, bounded idempotent reprocessing. See [docs/job-pipeline.md](docs/job-pipeline.md).
 - **M9** — Candidate profile API + JSON/YAML import with an audit trail; two-stage matching: deterministic Python screening (excluded jobs keep their reasons) and Claude Code CLI evaluation (subscription, no API key) in validated, cached, resumable batches with configurable transparent scoring. See [docs/matching.md](docs/matching.md).
+- **M10** — React dashboard (overview, new/all jobs with URL filters, job detail with match explanation and history, best matches, companies, ATS providers, manual application tracking, job history, analytics, settings) plus the read/aggregate API behind it. See [docs/dashboard.md](docs/dashboard.md).
 
 ## Technology stack
 
@@ -22,8 +23,8 @@ A local-first engine for discovering jobs worldwide.
 | Backend | Python 3.12+, FastAPI, Uvicorn, Pydantic, Pydantic Settings |
 | Database | PostgreSQL (local only), SQLAlchemy 2.x, psycopg 3, Alembic |
 | Support | PyYAML, python-dotenv, `logging` with rotating files, Pytest |
-| Frontend (later milestone) | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Axios |
-| AI (later milestone) | Claude Code CLI on an existing Claude Pro subscription (no API key) |
+| Frontend | Node 20+, React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui-style Radix components, Axios, Recharts, Vitest |
+| AI | Claude Code CLI on an existing Claude Pro subscription (no API key) |
 
 ## Prerequisites
 
@@ -115,7 +116,18 @@ uvicorn job_engine.main:app --app-dir backend/src --reload
 
 Logs go to the console and `logs/app.log` (rotating). Passwords and tokens are redacted.
 
-## 7. Tests
+## 7. Start the dashboard
+
+```powershell
+cd frontend
+npm install
+npm run dev        # http://127.0.0.1:5173 (API must be running)
+```
+
+`npm run lint`, `npm run typecheck`, `npm test` and `npm run build` check the frontend.
+Details: [docs/dashboard.md](docs/dashboard.md).
+
+## 8. Tests
 
 ```powershell
 pytest backend/tests/unit          # no database needed
@@ -139,5 +151,6 @@ backend/src/job_engine/matching/   M9 screening, scoring, Claude CLI client, out
 config/candidate_profile.example.json   profile import template
 scripts/check_db.py  scripts/seed_reference_data.py
 scripts/manage_profile.py  scripts/match_jobs.py   (M9)
+frontend/                     M10 React dashboard (src/pages, src/components, src/lib)
 logs/  reports/
 ```
