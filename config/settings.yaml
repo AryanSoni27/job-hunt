@@ -67,3 +67,19 @@ search:                     # search-engine discovery (leads only, never job rec
   max_consecutive_empty: 3
   timeout_seconds: 15
   # roles / locations / ATS sites have defaults in settings.py; override here if needed
+
+# Custom career-page crawler (M7): only registered, verified career_page sources
+# (or a URL given explicitly for a preview). robots.txt + SSRF checks always apply.
+crawler:
+  max_pages_per_source: 20
+  max_depth: 3
+  request_delay_seconds: 3.0
+  timeout_seconds: 20
+  max_page_bytes: 2000000
+  max_redirects: 5
+  max_retries: 1
+  max_sources_per_run: 25
+  max_dry_run_sources: 5
+  js_rendering: true          # Playwright only for empty JavaScript shells
+  max_rendered_pages_per_source: 3
+  render_timeout_seconds: 25

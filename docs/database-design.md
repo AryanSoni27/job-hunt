@@ -295,3 +295,13 @@ Details: `docs/company-discovery.md`.
 - `job_discovery_runs.run_type` += `search_discovery`. Both tables have `updated_at` triggers.
 
 Details: `docs/search-discovery.md`.
+
+## M7 additions (migration `746989db41d8`)
+
+- `company_career_sources.crawl_rules` (JSONB object, default `{}`) — per-site CSS
+  rules for the crawler (validated keys only).
+- `company_career_sources.last_crawl_status` — `succeeded | empty | blocked |
+  robots_disallowed | js_required | unsafe_url | failed` (NULL = never crawled).
+- `job_discovery_runs.run_type` += `career_crawl`.
+
+Details: `docs/career-crawler.md`.

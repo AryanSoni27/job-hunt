@@ -137,6 +137,7 @@ class DiscoveryRunType(StrEnum):
     COMPANY_DISCOVERY = "company_discovery"  # public directory adapters
     CAREER_DETECTION = "career_detection"  # careers page / ATS board detection
     SEARCH_DISCOVERY = "search_discovery"  # search-engine leads (M6)
+    CAREER_CRAWL = "career_crawl"  # custom career-page crawler (M7)
 
 
 class SearchQueryStatus(StrEnum):
@@ -203,3 +204,15 @@ class ExecutionStatus(StrEnum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     SKIPPED = "skipped"
+
+
+class CrawlStatus(StrEnum):
+    """Outcome of the last crawl of a custom careers page (M7)."""
+
+    SUCCEEDED = "succeeded"  # jobs extracted
+    EMPTY = "empty"  # crawled fine, no jobs found
+    BLOCKED = "blocked"  # 401/403/429 or a bot challenge: never bypassed
+    ROBOTS_DISALLOWED = "robots_disallowed"
+    JS_REQUIRED = "js_required"  # needs rendering and rendering is disabled/unavailable
+    UNSAFE_URL = "unsafe_url"  # SSRF protection refused the URL
+    FAILED = "failed"

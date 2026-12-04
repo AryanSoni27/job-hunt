@@ -9,6 +9,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - M3/M4 (ATS collection) — done. `docs/ats-integrations.md`.
 - M5 (company discovery) — done. `docs/company-discovery.md`.
 - M6 (search discovery) — done. `docs/search-discovery.md`.
+- M7 (career-page crawler) — done. `docs/career-crawler.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -19,6 +20,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
   - `services/` — normalization, job ingest (upsert + history), collection runs
   - `http_client.py` — polite HTTP client (UA, delays, retries, size cap)
   - `discovery/` — company discovery sources (CSV, public lists); `services/safe_fetch.py` — SSRF/robots-safe page fetching
+  - `crawler/` — careers-page extraction (`extract.py`), strategy registry, bounded crawler, Playwright renderer (`services/career_crawl.py` persists)
   - `search/` — search providers, query plan, result classification (`services/search_discovery.py` runs)
   - `utils/urls.py` — canonical URLs, company domains; `utils/text.py` — name keys
   - `config/settings.py` — YAML (`config/settings.yaml`) + env (`.env`) → validated `Settings`
@@ -46,6 +48,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - Seed: `python scripts/seed_reference_data.py`
 - Discover: `python scripts/discover_companies.py {sources|import-csv|run|detect} [--dry-run]`
 - Search: `python scripts/search_discovery.py {plan|run|results} [--dry-run]`
+- Crawl: `python scripts/crawl_careers.py {sources|preview URL|run|rules} [--dry-run]` (Playwright browser: `python -m playwright install chromium-headless-shell`)
 - Collect: `python scripts/collect_jobs.py [--provider X] [--dry-run] [--preview provider:board]`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
 
@@ -54,4 +57,5 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - A failed fetch must never close jobs.
 - Discovered companies/sources start `pending_review`; collection uses only verified sources of verified companies.
 - Fetch company websites only through `SafeFetcher` (robots.txt + SSRF checks).
+- Crawler: only verified career_page sources (or an explicit preview URL); same-host scope; JSON-LD first, generic HTML stays conservative (never guess fields); 401/403/429/challenge -> `blocked`, never bypassed; Playwright only for empty JS shells.
 - Search results are leads only: never create jobs from snippets; stop on any block (no retries, no bypass).

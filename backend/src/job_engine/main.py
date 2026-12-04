@@ -17,6 +17,7 @@ from job_engine.api import api_router
 from job_engine.config.settings import Settings, get_settings
 from job_engine.database.connection import Database
 from job_engine.http_client import HttpClient
+from job_engine.services.career_crawl import CareerCrawlService
 from job_engine.services.collection import CollectionService
 from job_engine.services.company_discovery import CompanyDiscoveryService
 from job_engine.services.search_discovery import SearchDiscoveryService
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     app.state.collection = CollectionService(db, http, settings)
     app.state.discovery = CompanyDiscoveryService(db, http, settings)
     app.state.search = SearchDiscoveryService(db, settings)
+    app.state.crawler = CareerCrawlService(db, settings)
 
     app.add_middleware(
         CORSMiddleware,

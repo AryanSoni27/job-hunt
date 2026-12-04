@@ -18,7 +18,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from job_engine.database.base import Base
-from job_engine.models.enums import CareerSourceType, DiscoverySource, ReviewStatus, str_enum
+from job_engine.models.enums import (
+    CareerSourceType,
+    CrawlStatus,
+    DiscoverySource,
+    ReviewStatus,
+    str_enum,
+)
 from job_engine.models.mixins import CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from job_engine.utils.logger import redact
 
@@ -125,6 +131,13 @@ class CompanyCareerSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     detection_details: Mapped[dict[str, Any]] = mapped_column(
         server_default=text("'{}'::jsonb"), default=dict
     )
+    # M7 crawler: per-site CSS rules (see docs/career-crawler.md) and last outcome.
+    crawl_rules: Mapped[dict[str, Any]] = mapped_column(
+        server_default=text("'{}'::jsonb"), default=dict
+    )
+    last_crawl_status: Mapped[CrawlStatus | None] = mapped_column(
+        str_enum(CrawlStatus, "crawl_status")
+    )
 
     company: Mapped[Company] = relationship(back_populates="career_sources")
     ats_provider: Mapped[AtsProvider | None] = relationship(back_populates="career_sources")
@@ -150,6 +163,7 @@ class CompanyCareerSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint("jsonb_typeof(detection_details) = 'object'",
                         name="detection_details_is_object"),
+        CheckConstraint("jsonb_typeof(crawl_rules) = 'object'", name="crawl_rules_is_object"),
     )
 
 

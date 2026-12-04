@@ -134,6 +134,23 @@ class SearchConfig(BaseModel):
     ats_site_locations: list[str] = Field(default_factory=lambda: ["Pune", "India"])
 
 
+class CrawlerConfig(BaseModel):
+    """Custom career-page crawler (M7). Limits apply per source."""
+
+    max_pages_per_source: int = Field(default=20, ge=1, le=200)
+    max_depth: int = Field(default=3, ge=0, le=6)  # start page = depth 0
+    request_delay_seconds: float = Field(default=3.0, ge=0.5)  # per host
+    timeout_seconds: float = Field(default=20, gt=0, le=120)
+    max_page_bytes: int = Field(default=2_000_000, ge=10_000, le=20_000_000)
+    max_redirects: int = Field(default=5, ge=0, le=10)
+    max_retries: int = Field(default=1, ge=0, le=3)
+    max_sources_per_run: int = Field(default=25, ge=1)
+    max_dry_run_sources: int = Field(default=5, ge=1, le=25)
+    js_rendering: bool = True  # Playwright, only for pages that are empty JS shells
+    max_rendered_pages_per_source: int = Field(default=3, ge=0, le=20)
+    render_timeout_seconds: float = Field(default=25, gt=0, le=120)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -143,6 +160,7 @@ class YamlConfig(BaseModel):
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
+    crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -213,6 +231,7 @@ class Settings(BaseModel):
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
+    crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
 
     @property
     def safe_database_url(self) -> str:

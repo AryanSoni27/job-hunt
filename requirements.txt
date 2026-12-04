@@ -11,6 +11,7 @@ python-dotenv==1.2.4
 requests==2.34.2
 ddgs==9.16.1  # M6 search discovery (DuckDuckGo HTML backend only)
 beautifulsoup4==4.15.0
+playwright==1.65.3  # M7: JS rendering of public careers pages (python -m playwright install chromium-headless-shell)
 
 # Testing
 pytest==9.2.0
