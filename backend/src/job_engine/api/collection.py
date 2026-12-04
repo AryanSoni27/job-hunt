@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from job_engine.api.dependencies import DbSessionDep, SettingsDep
-from job_engine.ats import supported_providers
+from job_engine.ats import provider_support, supported_providers
 from job_engine.models.job_history import JobDiscoveryRun
 from job_engine.services.collection import CollectionService, RunAlreadyActiveError
 
@@ -68,8 +68,9 @@ def _execute_in_background(service: CollectionService, run_id: uuid.UUID,
 
 
 @router.get("/providers")
-def list_supported_providers() -> dict[str, list[str]]:
-    return {"providers": supported_providers()}
+def list_supported_providers() -> dict[str, object]:
+    """Collectable providers plus every adapter's support level."""
+    return {"providers": supported_providers(), "support": provider_support()}
 
 
 @router.post("/runs", status_code=status.HTTP_202_ACCEPTED)

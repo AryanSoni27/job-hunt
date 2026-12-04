@@ -15,8 +15,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from job_engine.ats import get_adapter
-from job_engine.ats.base import AtsAdapter, ParseResult, PayloadError
+from job_engine.ats import get_adapter, is_collectable
+from job_engine.ats.base import (
+    AtsAdapter,
+    ParseResult,
+    PayloadError,
+    UnsupportedProviderError,
+)
 from job_engine.config.settings import Settings
 from job_engine.database.connection import Database
 from job_engine.http_client import HttpClient, HttpError
@@ -78,7 +83,7 @@ class CollectionReport:
 
 
 def describe_error(exc: BaseException) -> tuple[str, str]:
-    if isinstance(exc, (HttpError, PayloadError)):
+    if isinstance(exc, (HttpError, PayloadError, UnsupportedProviderError)):
         return type(exc).__name__, str(exc)
     return type(exc).__name__, f"Unexpected error: {str(exc)[:500]}"
 
@@ -114,7 +119,8 @@ class CollectionService:
         if provider:
             stmt = stmt.where(AtsProvider.normalized_name == provider)
         sources = session.scalars(stmt).unique().all()
-        return [s for s in sources if get_adapter(s.ats_provider.normalized_name) is not None]
+        # Unsupported providers (e.g. robots.txt-disallowed) are never fetched.
+        return [s for s in sources if is_collectable(s.ats_provider.normalized_name)]
 
     # -------------------------------------------------------------- runs ---
     def ensure_no_active_run(self, session: Session) -> None:

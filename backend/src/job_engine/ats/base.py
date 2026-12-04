@@ -8,6 +8,7 @@ build its URL from a board identifier and how to parse the response into
 from __future__ import annotations
 
 import logging
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
@@ -83,6 +84,29 @@ def require_list(payload: Any, key: str | None, provider: str) -> list[Any]:
     if not isinstance(value, list):
         where = f"'{key}'" if key else "top level"
         raise PayloadError(f"{provider}: expected a list at {where}, got {type(value).__name__}")
+    return value
+
+
+class UnsupportedProviderError(Exception):
+    """The provider has no permitted, stable public interface we can use."""
+
+
+_SUBDOMAIN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_HOSTNAME = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+def subdomain(identifier: str, provider: str) -> str:
+    """Validate a tenant subdomain so it cannot redirect requests elsewhere."""
+    value = identifier.strip().lower()
+    if not _SUBDOMAIN.match(value):
+        raise PayloadError(f"{provider}: invalid board identifier '{identifier[:80]}'")
+    return value
+
+
+def hostname_with_suffix(identifier: str, suffixes: tuple[str, ...], provider: str) -> str:
+    value = identifier.strip().lower()
+    if not _HOSTNAME.match(value) or not value.endswith(suffixes):
+        raise PayloadError(f"{provider}: host '{identifier[:80]}' must end with {suffixes}")
     return value
 
 

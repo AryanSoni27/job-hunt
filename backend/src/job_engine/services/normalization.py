@@ -75,7 +75,7 @@ def map_employment_type(raw: str | None) -> EmploymentType | None:
     if not raw:
         return None
     # Split CamelCase provider codes: "FullTime" -> "Full Time".
-    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", raw).casefold()
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", raw).casefold().replace("_", " ")
     for pattern, value in _EMPLOYMENT_PATTERNS:
         if pattern.search(text):
             return value

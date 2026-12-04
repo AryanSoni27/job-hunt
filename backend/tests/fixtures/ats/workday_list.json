@@ -1,0 +1,24 @@
+{
+  "total": 3,
+  "jobPostings": [
+    {
+      "title": "Software Engineer II - Java",
+      "externalPath": "/job/Pune-India/Software-Engineer-II---Java_R-10001",
+      "locationsText": "Pune, India",
+      "postedOn": "Posted 3 Days Ago",
+      "bulletFields": ["R-10001"]
+    },
+    {
+      "title": "Backend Developer",
+      "externalPath": "/job/Bengaluru/Backend-Developer_R-10002",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 30+ Days Ago",
+      "bulletFields": ["R-10002"]
+    },
+    {
+      "title": "Broken posting",
+      "externalPath": "https://evil.test/job/x",
+      "locationsText": "Nowhere"
+    }
+  ]
+}

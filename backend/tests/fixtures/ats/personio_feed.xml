@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sanitized fixture modelled on the public Personio XML feed. -->
+<workzag-jobs>
+  <position>
+    <id>1700001</id>
+    <subcompany>Example GmbH</subcompany>
+    <office>Berlin</office>
+    <additionalOffices>
+      <office>Munich</office>
+    </additionalOffices>
+    <department>Engineering</department>
+    <recruitingCategory>Tech</recruitingCategory>
+    <name>Backend Engineer (Java / Spring)</name>
+    <jobDescriptions>
+      <jobDescription>
+        <name>Your tasks</name>
+        <value><![CDATA[<p>Design <strong>REST APIs</strong>.</p>]]></value>
+      </jobDescription>
+      <jobDescription>
+        <name>Your profile</name>
+        <value><![CDATA[<ul><li>Java 17</li><li>Hibernate</li></ul>]]></value>
+      </jobDescription>
+    </jobDescriptions>
+    <employmentType>permanent</employmentType>
+    <seniority>experienced</seniority>
+    <schedule>full-time</schedule>
+    <yearsOfExperience>2-5</yearsOfExperience>
+    <keywords>java,spring</keywords>
+    <occupation>software_development</occupation>
+    <occupationCategory>it_software</occupationCategory>
+    <createdAt>2026-11-15T10:00:00+00:00</createdAt>
+  </position>
+  <position>
+    <id>1700002</id>
+    <office>Pune</office>
+    <name>Working Student Data</name>
+    <jobDescriptionCombined><![CDATA[<p>Combined description.</p>]]></jobDescriptionCombined>
+    <employmentType>working_student</employmentType>
+    <schedule>part-time</schedule>
+    <yearsOfExperience>lt-1</yearsOfExperience>
+    <createdAt>2026-11-20T08:30:00+01:00</createdAt>
+    <applyUrl>https://examplegmbh.jobs.personio.de/job/1700002/apply</applyUrl>
+  </position>
+  <position>
+    <id>1700003</id>
+    <name>Principal Architect</name>
+    <employmentType>permanent</employmentType>
+    <schedule>full-time</schedule>
+    <yearsOfExperience>more-than-10</yearsOfExperience>
+  </position>
+  <position>
+    <name>No id</name>
+  </position>
+</workzag-jobs>

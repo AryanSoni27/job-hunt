@@ -1,0 +1,51 @@
+{
+  "offers": [
+    {
+      "id": 501001,
+      "slug": "senior-java-developer",
+      "title": "Senior Java Developer",
+      "status": "published",
+      "description": "<p>Work on <em>microservices</em>.</p>",
+      "requirements": "<ul><li>3+ years Java</li><li>Spring Security</li></ul>",
+      "location": "Amsterdam, Netherlands",
+      "city": "Amsterdam",
+      "state_name": "North Holland",
+      "country": "Netherlands",
+      "country_code": "NL",
+      "remote": false,
+      "hybrid": true,
+      "on_site": false,
+      "employment_type_code": "fulltime_permanent",
+      "careers_url": "https://examplecorp.recruitee.com/o/senior-java-developer",
+      "careers_apply_url": "https://examplecorp.recruitee.com/o/senior-java-developer/c/new",
+      "published_at": "2026-11-28 09:15:00 UTC",
+      "salary": {"min": "60000", "max": "75000", "currency": "eur", "period": "year"},
+      "open_questions": [{"id": 1, "body": "Notice period?"}]
+    },
+    {
+      "id": 501002,
+      "slug": "backend-intern",
+      "title": "Backend Intern",
+      "status": "published",
+      "description": "<p>Internship.</p>",
+      "location": "Remote",
+      "remote": true,
+      "hybrid": false,
+      "on_site": false,
+      "employment_type_code": "internship",
+      "careers_url": "https://examplecorp.recruitee.com/o/backend-intern",
+      "published_at": "2026-11-30 12:00:00 UTC",
+      "salary": {"min": "90000", "max": "10", "currency": "EUR", "period": "year"}
+    },
+    {
+      "id": 501003,
+      "title": "Old draft",
+      "status": "draft",
+      "careers_url": "https://examplecorp.recruitee.com/o/old-draft"
+    },
+    {
+      "id": 501004,
+      "title": "No URL"
+    }
+  ]
+}

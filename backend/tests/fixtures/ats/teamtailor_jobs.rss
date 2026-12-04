@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sanitized fixture modelled on the public Teamtailor jobs.rss feed. -->
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Example AB jobs</title>
+    <link>https://exampleab.teamtailor.com/jobs</link>
+    <item>
+      <title>Java Developer</title>
+      <description><![CDATA[<p>Join our <b>backend</b> team.</p><p>Spring Boot &amp; Kafka.</p>]]></description>
+      <pubDate>Mon, 23 Nov 2026 09:00:00 +0100</pubDate>
+      <link>https://exampleab.teamtailor.com/jobs/4100001-java-developer</link>
+      <remoteStatus>hybrid</remoteStatus>
+      <guid>8f3c6a8e-0000-4000-8000-000000000001</guid>
+      <tt:department>Engineering</tt:department>
+      <tt:role>Backend</tt:role>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Stockholm HQ</tt:name>
+          <tt:address>Example street 1</tt:address>
+          <tt:zip>111 22</tt:zip>
+          <tt:city>Stockholm</tt:city>
+          <tt:country>Sweden</tt:country>
+        </tt:location>
+      </tt:locations>
+    </item>
+    <item>
+      <title>Support Engineer</title>
+      <description><![CDATA[<p>Fully remote.</p>]]></description>
+      <pubDate>not a date</pubDate>
+      <link>https://exampleab.teamtailor.com/jobs/4100002-support-engineer</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>8f3c6a8e-0000-4000-8000-000000000002</guid>
+    </item>
+    <item>
+      <title>No link</title>
+      <guid>8f3c6a8e-0000-4000-8000-000000000003</guid>
+    </item>
+  </channel>
+</rss>

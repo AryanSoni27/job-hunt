@@ -117,10 +117,20 @@ class HttpClient:
     # ------------------------------------------------------------ public ---
     def get(self, url: str, *, headers: dict[str, str] | None = None,
             allow_redirects: bool = True) -> HttpResponse:
+        return self.request("GET", url, headers=headers, allow_redirects=allow_redirects)
+
+    def post_json(self, url: str, body: Any, *, headers: dict[str, str] | None = None) -> Any:
+        """POST a JSON body to a public read endpoint (e.g. a search API) and decode JSON."""
+        merged = {"Accept": "application/json", **(headers or {})}
+        return self.request("POST", url, headers=merged, json_body=body).json()
+
+    def request(self, method: str, url: str, *, headers: dict[str, str] | None = None,
+                allow_redirects: bool = True, json_body: Any = None) -> HttpResponse:
         attempt = 0
         while True:
             try:
-                return self._get_once(url, headers=headers, allow_redirects=allow_redirects)
+                return self._send(method, url, headers=headers,
+                                  allow_redirects=allow_redirects, json_body=json_body)
             except HttpError as exc:
                 if not exc.retryable or attempt >= self.config.max_retries:
                     raise
@@ -158,13 +168,15 @@ class HttpClient:
             delay = max(delay, retry_after)
         return min(delay, self.config.max_backoff_seconds)
 
-    def _get_once(self, url: str, *, headers: dict[str, str] | None,
-                  allow_redirects: bool) -> HttpResponse:
+    def _send(self, method: str, url: str, *, headers: dict[str, str] | None,
+              allow_redirects: bool, json_body: Any = None) -> HttpResponse:
         self._throttle(url)
         try:
-            response = self.session.get(
+            response = self.session.request(
+                method,
                 url,
                 headers=headers,
+                json=json_body,
                 timeout=self.config.timeout_seconds,
                 stream=True,
                 allow_redirects=allow_redirects,

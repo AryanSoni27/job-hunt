@@ -8,6 +8,7 @@ A local-first engine for discovering jobs worldwide.
   jobs, history, matching, applications and execution logs, plus reference-data seed.
   See [docs/database-design.md](docs/database-design.md).
 - **M3** — Greenhouse, Lever and Ashby job collection. See [docs/ats-integrations.md](docs/ats-integrations.md).
+- **M4** — Workable, Recruitee, Personio, Teamtailor (supported), Workday (partial), SmartRecruiters (unsupported: robots.txt). Same doc.
 
 ## Technology stack
 
