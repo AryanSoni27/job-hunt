@@ -37,6 +37,7 @@ from job_engine.models.enums import (
 from job_engine.models.job_history import JobDiscoveryRun
 from job_engine.services.execution_log import record_execution
 from job_engine.services.job_ingest import ingest_jobs
+from job_engine.services.pipeline import after_ingest
 from job_engine.services.safe_fetch import Resolver, SafeFetcher, system_resolver
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,9 @@ class SourceCrawlReport:
     updated: int = 0
     unchanged: int = 0
     reopened: int = 0
+    expired: int = 0
+    duplicates_linked: int = 0
+    duplicate_candidates: int = 0
     pages_fetched: int = 0
     pages_rendered: int = 0
     reason: str | None = None
@@ -75,7 +79,8 @@ class CrawlRunReport:
     sources: list[SourceCrawlReport] = field(default_factory=list)
 
     def totals(self) -> dict[str, int]:
-        keys = ("jobs", "inserted", "updated", "unchanged", "reopened", "pages_fetched", "pages_rendered")
+        keys = ("jobs", "inserted", "updated", "unchanged", "reopened", "expired", "duplicates_linked",
+                "duplicate_candidates", "pages_fetched", "pages_rendered")
         totals = {k: sum(getattr(s, k) for s in self.sources) for k in keys}
         totals["sources_ok"] = sum(s.status in [c.value for c in OK_STATUSES] for s in self.sources)
         totals["sources_not_ok"] = len(self.sources) - totals["sources_ok"]
@@ -273,10 +278,16 @@ class CareerCrawlService:
                 source = session.get(CompanyCareerSource, source_id)
                 now = datetime.now(timezone.utc)
                 stats = None
+                post: dict[str, Any] = {}
                 if result.jobs:  # partial results of a blocked crawl are still real observations
                     stats = ingest_jobs(session, source, result.jobs, seen_at=started, discovery_run_id=run_id)
                     item.inserted, item.updated = stats.inserted, stats.updated
                     item.unchanged, item.reopened = stats.unchanged, stats.reopened
+                    post = after_ingest(session, source, stats, started, self.settings,
+                                        complete=result.complete, run_id=run_id)
+                    item.expired = post["lifecycle"]["expired"]
+                    item.duplicates_linked = post.get("dedupe", {}).get("linked", 0)
+                    item.duplicate_candidates = post.get("dedupe", {}).get("candidates", 0)
                 source.last_checked_at = now
                 source.last_crawl_status = status
                 if status in OK_STATUSES:
@@ -290,7 +301,7 @@ class CareerCrawlService:
                     started_at=started, records_processed=len(result.jobs),
                     error_message=None if status in OK_STATUSES else f"{status.value}: {result.reason}",
                     metadata={"run_id": str(run_id), "source_id": str(source_id),
-                              **result.summary(), **(stats.as_dict() if stats else {})},
+                              **result.summary(), **(stats.as_dict() if stats else {}), **post},
                 )
         except Exception as exc:
             logger.exception("Persisting crawl of source %s failed", source_id)

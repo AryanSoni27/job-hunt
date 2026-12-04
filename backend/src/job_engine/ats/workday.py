@@ -28,7 +28,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from job_engine.ats.base import AtsAdapter, PayloadError, require_list, text_or_none
+from job_engine.ats.base import AtsAdapter, ParseResult, PayloadError, require_list, text_or_none
 from job_engine.http_client import HttpClient, HttpError
 from job_engine.models.enums import EmploymentType
 from job_engine.schemas.collected_job import CollectedJob
@@ -118,11 +118,18 @@ class WorkdayAdapter(AtsAdapter):
                 continue
             if isinstance(info, dict) and isinstance(info.get("jobPostingInfo"), dict):
                 details[path] = info["jobPostingInfo"]
+        complete = (total is not None and len(postings) >= total) or (
+            total is None and len(postings) < self.max_pages * self.page_size)
         return {
             "host": host, "site": site, "postings": postings, "details": details,
-            "total": total, "detail_errors": detail_errors,
+            "total": total, "detail_errors": detail_errors, "complete": complete,
             "fetched_at": datetime.now(UTC),
         }
+
+    def parse(self, payload: Any) -> ParseResult:
+        result = super().parse(payload)
+        result.complete = bool(payload.get("complete", True)) if isinstance(payload, dict) else True
+        return result
 
     def extract_postings(self, payload: Any) -> list[dict[str, Any]]:
         if not isinstance(payload, dict):

@@ -24,6 +24,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from job_engine.database.base import Base
 from job_engine.models.enums import (
+    DuplicateMethod,
+    DuplicateStatus,
     EmploymentType,
     JobStatus,
     RemoteType,
@@ -112,6 +114,16 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     content_hash: Mapped[str | None] = mapped_column(String(64))
     raw_data: Mapped[dict[str, Any] | None]  # provider-specific payload (JSONB)
 
+    # --- M8: deduplication and lifecycle ---
+    # Canonical posting URL (https, no www/tracking params/fragment) used for dedupe.
+    canonical_url: Mapped[str | None] = mapped_column(String(2000))
+    # Set when this row was linked as a duplicate of another job (see job_duplicates).
+    duplicate_of_job_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="RESTRICT")
+    )
+    # Consecutive complete, successful fetches of the source that did not include this job.
+    missed_fetch_count: Mapped[int] = mapped_column(server_default=text("0"), default=0)
+
     company: Mapped[Company] = relationship(back_populates="jobs")
     career_source: Mapped[CompanyCareerSource | None] = relationship(back_populates="jobs")
     skills: Mapped[list[JobSkill]] = relationship(
@@ -176,6 +188,12 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_jobs_country_city", "country", "city"),
         Index("ix_jobs_remote_type_status", "remote_type", "status"),
         Index("ix_jobs_content_hash", "content_hash"),
+        Index("ix_jobs_company_id_canonical_url", "company_id", "canonical_url"),
+        Index("ix_jobs_company_id_normalized_title", "company_id", "normalized_title"),
+        Index("ix_jobs_duplicate_of_job_id", "duplicate_of_job_id"),
+        CheckConstraint("missed_fetch_count >= 0", name="missed_fetch_count_non_negative"),
+        CheckConstraint("duplicate_of_job_id IS NULL OR duplicate_of_job_id <> id",
+                        name="not_duplicate_of_self"),
     )
 
 
@@ -200,4 +218,35 @@ class JobSkill(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "confidence_score IS NULL OR (confidence_score >= 0 AND confidence_score <= 1)",
             name="confidence_score_range",
         ),
+    )
+
+
+class JobDuplicate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Audit record of a duplicate relationship between two jobs (M8).
+
+    ``linked`` pairs were linked automatically by a strong rule (same canonical URL
+    or identical content of the same company); ``candidate`` pairs only look similar
+    and wait for manual review (``confirmed`` / ``rejected``). Rows are never merged
+    or deleted: the duplicate keeps its own history and points at the canonical job
+    through ``jobs.duplicate_of_job_id``.
+    """
+
+    __tablename__ = "job_duplicates"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="RESTRICT"))
+    duplicate_of_job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="RESTRICT"))
+    method: Mapped[DuplicateMethod] = mapped_column(str_enum(DuplicateMethod, "duplicate_method"))
+    status: Mapped[DuplicateStatus] = mapped_column(str_enum(DuplicateStatus, "duplicate_status"))
+    score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3))
+    reason: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"), default=dict)
+    reviewed_at: Mapped[datetime | None]
+    review_note: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        UniqueConstraint("job_id", "duplicate_of_job_id", name="uq_job_duplicates_pair"),
+        CheckConstraint("job_id <> duplicate_of_job_id", name="distinct_jobs"),
+        CheckConstraint("score IS NULL OR (score >= 0 AND score <= 1)", name="score_range"),
+        CheckConstraint("jsonb_typeof(reason) = 'object'", name="reason_is_object"),
+        Index("ix_job_duplicates_status", "status"),
+        Index("ix_job_duplicates_duplicate_of_job_id", "duplicate_of_job_id"),
     )

@@ -55,8 +55,42 @@ def unescape_html(value: str | None) -> str | None:
     return html.unescape(value) if "<" not in value and "&lt;" in value else value
 
 
+# Title variants -> one canonical spelling (whole words only).
+_TITLE_WORDS: dict[str, str] = {
+    "sr": "senior", "snr": "senior", "jr": "junior", "jnr": "junior", "engg": "engineer",
+    "eng": "engineer", "engr": "engineer", "dev": "developer", "mgr": "manager",
+    "s/w": "software", "sw": "software", "assoc": "associate", "asst": "assistant",
+    "mts": "member of technical staff", "sde": "software development engineer",
+    "swe": "software engineer", "back-end": "backend", "back end": "backend",
+    "front-end": "frontend", "front end": "frontend", "full-stack": "fullstack",
+    "full stack": "fullstack", "i": "1", "ii": "2", "iii": "3", "iv": "4",
+}
+_TITLE_NOISE = (
+    re.compile(r"\((?:[mwfdxhi]\s*/\s*){1,3}[mwfdxhi]\)", re.IGNORECASE),  # (m/w/d), (f/m/x)
+    re.compile(r"\b(?:req(?:uisition)?|job)\s*(?:id|#|no\.?)\s*[:#]?\s*[\w-]+", re.IGNORECASE),
+    re.compile(r"\[[^\]]{0,40}\]"),  # [Hiring], [R-1234]
+)
+_TITLE_PUNCT = re.compile(r"[^\w+#/.\s-]")
+_TITLE_MULTI = re.compile(r"\b(back|front)[\s-]end\b|\bfull[\s-]stack\b", re.IGNORECASE)
+
+
 def normalize_title(title: str) -> str:
-    return " ".join(title.casefold().split())
+    """Comparison key for titles: case-folded, gender markers / requisition ids
+    removed, common abbreviations expanded (Sr. -> senior, Engg -> engineer...),
+    punctuation dropped (keeps C++, C#, .NET). The published title is kept as-is."""
+    text = title
+    for pattern in _TITLE_NOISE:
+        text = pattern.sub(" ", text)
+    text = _TITLE_MULTI.sub(lambda m: m.group(0).replace(" ", "").replace("-", ""), text)
+    text = _TITLE_PUNCT.sub(" ", text.casefold())
+    words = []
+    for word in text.split():
+        stripped = word.strip(".-/")
+        if not stripped:
+            continue
+        key = stripped if stripped in _TITLE_WORDS else word
+        words.append(_TITLE_WORDS.get(key, stripped if word.endswith(".") and stripped.isalpha() else word))
+    return " ".join(" ".join(words).split()) or " ".join(title.casefold().split())
 
 
 # ----------------------------------------------------------- categories ---

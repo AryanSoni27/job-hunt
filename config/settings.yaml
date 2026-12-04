@@ -83,3 +83,18 @@ crawler:
   js_rendering: true          # Playwright only for empty JavaScript shells
   max_rendered_pages_per_source: 3
   render_timeout_seconds: 25
+
+# Job lifecycle (M8): a job expires only after N complete, successful fetches of its
+# source that no longer list it AND the grace period since it was last seen.
+# Failed, blocked, partial or suspicious fetches never count.
+lifecycle:
+  closure_min_missed_fetches: 3
+  closure_grace_days: 7
+  max_missing_fraction: 0.5     # fetch missing >50% of active jobs = suspicious, ignored
+  min_active_for_fraction_guard: 4
+
+# Duplicate detection (M8): same company only; similar titles are review candidates.
+dedupe:
+  similarity_threshold: 0.85
+  max_candidates_per_job: 5
+  batch_size: 500

@@ -5,7 +5,7 @@ from job_engine.models.ats_provider import AtsProvider
 from job_engine.models.candidate import CandidateProfile, CandidateSkill
 from job_engine.models.company import Company, CompanyCareerSource, CompanyDiscoveryRecord
 from job_engine.models.execution_log import SystemExecutionLog
-from job_engine.models.job import Job, JobSkill
+from job_engine.models.job import Job, JobDuplicate, JobSkill
 from job_engine.models.job_history import JobDiscoveryRun, JobSourceHistory
 from job_engine.models.matching import JobMatchResult
 from job_engine.models.search import SearchQuery, SearchResult
@@ -19,6 +19,7 @@ __all__ = [
     "CompanyCareerSource",
     "CompanyDiscoveryRecord",
     "Job",
+    "JobDuplicate",
     "JobApplication",
     "JobDiscoveryRun",
     "JobMatchResult",

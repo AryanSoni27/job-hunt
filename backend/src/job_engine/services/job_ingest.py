@@ -1,8 +1,14 @@
 """Central job upsert pipeline used by every collector.
 
+Every DTO is first normalized by ``job_normalizer.normalize_job`` (M8), so all
+collectors share the same rules.
+
 Identity within a source (matches the DB unique indexes):
   1. ``(career_source_id, external_job_id)`` when the source provides an ID
   2. ``(career_source_id, source_url)`` otherwise
+  3. fallback: same canonical URL in the same source when the external IDs do not
+     conflict (e.g. a tracking parameter changed, or an ID appeared later)
+Cross-source duplicates are handled afterwards by ``services/dedupe.py``.
 
 Update rules:
   - known values are never overwritten with ``None``
@@ -32,7 +38,9 @@ from job_engine.models.enums import JobChangeType, JobStatus, RemoteType
 from job_engine.models.job import Job
 from job_engine.models.job_history import JobSourceHistory
 from job_engine.schemas.collected_job import CollectedJob
+from job_engine.services.job_normalizer import normalize_job
 from job_engine.services.normalization import content_hash, normalize_title
+from job_engine.utils.urls import canonical_url
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +75,9 @@ class IngestStats:
     unchanged: int = 0
     reopened: int = 0
     duplicates_in_payload: int = 0
+    matched_by_canonical_url: int = 0
     job_ids: list[uuid.UUID] = field(default_factory=list)
+    changed_ids: list[uuid.UUID] = field(default_factory=list)  # inserted/updated/reopened
 
     def as_dict(self) -> dict[str, int]:
         return {k: v for k, v in self.__dict__.items() if isinstance(v, int)}
@@ -109,7 +119,10 @@ def job_values(dto: CollectedJob) -> dict[str, Any]:
         "source_url": dto.source_url,
         "posted_at": dto.posted_at,
         "raw_data": dto.raw_data,
+        "canonical_url": canonical_url(dto.source_url),
     }
+    if values["raw_data"] is None:
+        del values["raw_data"]  # leave the column SQL NULL (JSONB would store JSON 'null')
     values["content_hash"] = content_hash(
         title=dto.title,
         description_text=dto.description_text,
@@ -146,11 +159,16 @@ def ingest_jobs(
     stats = IngestStats(received=len(jobs))
     existing = session.scalars(select(Job).where(Job.career_source_id == source.id)).all()
     index: dict[tuple[str, str], Job] = {}
+    by_canonical: dict[str, list[Job]] = {}
     for job in existing:
         index[("ext", job.external_job_id) if job.external_job_id else ("url", job.source_url)] = job
+        if job.canonical_url:
+            by_canonical.setdefault(job.canonical_url, []).append(job)
 
     seen: set[tuple[str, str]] = set()
-    for position, dto in enumerate(jobs, start=1):
+    claimed: set[uuid.UUID] = set()
+    for position, raw_dto in enumerate(jobs, start=1):
+        dto = normalize_job(raw_dto, now=seen_at)
         key = _key(dto)
         if key in seen:
             stats.duplicates_in_payload += 1
@@ -159,9 +177,21 @@ def ingest_jobs(
         values = job_values(dto)
         job = index.get(key)
         if job is None:
+            job = _canonical_match(by_canonical.get(values["canonical_url"] or "", []), dto, claimed)
+            if job is not None:
+                stats.matched_by_canonical_url += 1
+                if dto.external_job_id is None:
+                    values["external_job_id"] = job.external_job_id  # keep the known ID
+        if job is not None and job.id in claimed:
+            stats.duplicates_in_payload += 1
+            continue
+        if job is None:
             job = _insert(session, source, values, seen_at, discovery_run_id)
             index[key] = job
+            if values["canonical_url"]:
+                by_canonical.setdefault(values["canonical_url"], []).append(job)
             stats.inserted += 1
+            stats.changed_ids.append(job.id)
         else:
             outcome = _update(session, job, values, seen_at, discovery_run_id)
             if outcome == "reopened":
@@ -171,11 +201,22 @@ def ingest_jobs(
                 stats.updated += 1
             else:
                 stats.unchanged += 1
+            if outcome != "unchanged":
+                stats.changed_ids.append(job.id)
+        claimed.add(job.id)
         stats.job_ids.append(job.id)
         if position % FLUSH_EVERY == 0:
             session.flush()
     session.flush()
     return stats
+
+
+def _canonical_match(candidates: list[Job], dto: CollectedJob, claimed: set[uuid.UUID]) -> Job | None:
+    """The single same-source job with this canonical URL whose external ID does not
+    conflict; ``None`` when absent or ambiguous (several postings share the URL)."""
+    usable = [j for j in candidates if j.id not in claimed and (
+        j.external_job_id is None or dto.external_job_id is None or j.external_job_id == dto.external_job_id)]
+    return usable[0] if len(usable) == 1 and len(candidates) == 1 else None
 
 
 def _insert(session: Session, source: CompanyCareerSource, values: dict[str, Any],
@@ -229,8 +270,14 @@ def _update(session: Session, job: Job, values: dict[str, Any], seen_at: datetim
         previous["content_hash"] = job.content_hash
         new["content_hash"] = merged_hash
         job.content_hash = merged_hash
-    if values["raw_data"] is not None:
+    if values.get("raw_data") is not None:
         job.raw_data = values["raw_data"]
+    if values["canonical_url"]:
+        job.canonical_url = values["canonical_url"]
+    if values["external_job_id"] and job.external_job_id is None:
+        previous["external_job_id"], new["external_job_id"] = None, values["external_job_id"]
+        job.external_job_id = values["external_job_id"]
+    job.missed_fetch_count = 0  # seen again
     if seen_at > job.last_seen_at:
         job.last_seen_at = seen_at
 

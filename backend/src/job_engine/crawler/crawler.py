@@ -29,7 +29,7 @@ from job_engine.http_client import (
 )
 from job_engine.models.enums import CrawlStatus
 from job_engine.schemas.collected_job import CollectedJob
-from job_engine.services.ats_detection import detect_boards_in_html
+from job_engine.services.ats_detection import detect_board, detect_boards_in_html
 from job_engine.services.safe_fetch import (
     NotHtmlError,
     RobotsDisallowedError,
@@ -41,7 +41,7 @@ from job_engine.utils.urls import canonical_url, parse_http_url
 
 logger = logging.getLogger(__name__)
 MAX_ERRORS = 10
-_EMBED_HINT = re.compile(r"career|jobs?|job[-_]?board|openings|vacanc|recruit|hiring|ats", re.IGNORECASE)
+_EMBED_HINT = re.compile(r"career|\bjobs?\b|job[-_]?board|openings|vacanc|recruit|hiring", re.IGNORECASE)
 
 
 @dataclass
@@ -61,6 +61,15 @@ class CrawlResult:
     # ATS boards embedded/linked on crawled pages: better collected by an ATS adapter.
     ats_hints: list[dict[str, str]] = field(default_factory=list)
 
+    pages_unrendered: int = 0  # JS pages that could not be rendered
+
+    @property
+    def complete(self) -> bool:
+        """Every reachable page was fetched and parsed within the limits: only then
+        may absent jobs count towards closing them (M8)."""
+        return (self.status == CrawlStatus.SUCCEEDED and not self.limit_reached and self.pages_failed == 0
+                and self.pages_unrendered == 0 and self.skipped == 0)
+
     def note(self, message: str) -> None:
         if len(self.errors) < MAX_ERRORS:
             self.errors.append(message[:300])
@@ -70,6 +79,7 @@ class CrawlResult:
                 "pages_rendered": self.pages_rendered, "pages_failed": self.pages_failed,
                 "skipped": self.skipped, "duplicates": self.duplicates, "strategies": self.strategies,
                 "reason": self.reason, "errors": self.errors, "limit_reached": self.limit_reached,
+                "complete": self.complete,
                 "ats_hints": self.ats_hints}
 
 
@@ -130,6 +140,7 @@ class CareerCrawler:
                     rendered = self._render(final_url, result)
                     if rendered is None:
                         js_shell = True
+                        result.pages_unrendered += 1
                         continue
                     html, soup = rendered, extract.parse_html(rendered)
                 ctx = PageContext(url=final_url, scope_hosts=scope, kind=item.kind,
@@ -226,7 +237,7 @@ class CareerCrawler:
         for frame in soup.find_all("iframe", src=True)[:20]:
             src = urljoin(url, frame["src"])
             host = (parse_http_url(src).netloc.removeprefix("www.") if parse_http_url(src) else None)
-            if host and host not in scope and _EMBED_HINT.search(src):
+            if host and host not in scope and _EMBED_HINT.search(src) and detect_board(src) is None:
                 hints.append({"provider": "embedded", "board": host})
         for anchor in soup.find_all("a", href=True)[:2000]:  # "See current opportunities" -> other host
             href = urljoin(url, anchor["href"])

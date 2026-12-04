@@ -12,6 +12,7 @@ A local-first engine for discovering jobs worldwide.
 - **M5** — Company discovery: CSV import, public directory source, de-duplication with provenance, review status, careers/ATS detection. See [docs/company-discovery.md](docs/company-discovery.md).
 - **M6** — Search-engine discovery (DuckDuckGo via ddgs / HTML fallback): cached, paced, stop-on-block queries; classified leads resolved into the registry as pending_review. See [docs/search-discovery.md](docs/search-discovery.md).
 - **M7** — Custom career-page crawler: JSON-LD / per-site CSS rules / conservative generic HTML extraction, optional Playwright rendering for JS shells, robots.txt + SSRF + size/depth/page limits, blocked pages recorded never bypassed; jobs go through the common ingest pipeline. See [docs/career-crawler.md](docs/career-crawler.md).
+- **M8** — Centralized normalization (titles, locations, remote, employment, explicit experience/salary, URLs, dates), layered conservative deduplication with audit (`job_duplicates`), closure only after repeated complete fetches + grace period, bounded idempotent reprocessing. See [docs/job-pipeline.md](docs/job-pipeline.md).
 
 ## Technology stack
 

@@ -110,7 +110,7 @@ def test_changes_update_without_erasing_known_values(committed_db):
     with committed_db.session() as session:
         job = session.scalar(select(Job).where(Job.external_job_id == "1001"))
         assert job.title == "Senior Backend Engineer (Java)"
-        assert job.normalized_title == "senior backend engineer (java)"
+        assert job.normalized_title == "senior backend engineer java"
         assert job.location == "Pune, Maharashtra, India"  # kept, not nulled
         assert job.last_seen_at >= job.first_seen_at
         update = session.scalar(select(JobSourceHistory).where(

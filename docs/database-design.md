@@ -305,3 +305,14 @@ Details: `docs/search-discovery.md`.
 - `job_discovery_runs.run_type` += `career_crawl`.
 
 Details: `docs/career-crawler.md`.
+
+## M8 additions (migration `eefeb0abaf19`)
+
+- `jobs.canonical_url` (+ index with `company_id`), `jobs.duplicate_of_job_id` (self FK,
+  RESTRICT, never self), `jobs.missed_fetch_count` (>= 0), index `(company_id, normalized_title)`.
+- `job_duplicates` — job, duplicate_of (both RESTRICT), method (`canonical_url |
+  content_hash | title_location | similar_title`), status (`linked | candidate |
+  confirmed | rejected`), score 0–1, reason JSONB, review fields; pair unique.
+- `job_source_history.change_type` += `duplicate_linked`, `duplicate_unlinked`, `normalized`.
+
+Details: `docs/job-pipeline.md`.

@@ -30,6 +30,9 @@ class ParseResult:
     jobs: list[CollectedJob] = field(default_factory=list)
     skipped: int = 0  # individual postings that could not be parsed
     errors: list[str] = field(default_factory=list)  # first few reasons, for logs
+    # False when the provider response is known to be truncated (paging/detail caps):
+    # absences from an incomplete list must never count towards closing jobs.
+    complete: bool = True
 
 
 class AtsAdapter(ABC):

@@ -151,6 +151,26 @@ class CrawlerConfig(BaseModel):
     render_timeout_seconds: float = Field(default=25, gt=0, le=120)
 
 
+class LifecycleConfig(BaseModel):
+    """Job closure rules (M8). A job expires only after repeated complete,
+    successful fetches of its source that no longer list it."""
+
+    closure_min_missed_fetches: int = Field(default=3, ge=1, le=50)
+    closure_grace_days: float = Field(default=7, ge=0)
+    # A fetch missing more than this share of a source's active jobs is treated as
+    # suspicious (broken page/API) and not counted.
+    max_missing_fraction: float = Field(default=0.5, gt=0, le=1)
+    min_active_for_fraction_guard: int = Field(default=4, ge=1)
+
+
+class DedupeConfig(BaseModel):
+    """Duplicate detection (M8). Only same-company jobs are ever compared."""
+
+    similarity_threshold: float = Field(default=0.85, ge=0.5, le=1)
+    max_candidates_per_job: int = Field(default=5, ge=1, le=50)
+    batch_size: int = Field(default=500, ge=10, le=5000)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -161,6 +181,8 @@ class YamlConfig(BaseModel):
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
     crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
+    lifecycle: LifecycleConfig = Field(default_factory=LifecycleConfig)
+    dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -232,6 +254,8 @@ class Settings(BaseModel):
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
     crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
+    lifecycle: LifecycleConfig = Field(default_factory=LifecycleConfig)
+    dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
 
     @property
     def safe_database_url(self) -> str:

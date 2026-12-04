@@ -180,6 +180,9 @@ class JobChangeType(StrEnum):
     REOPENED = "reopened"
     EXPIRED = "expired"
     CLOSED = "closed"
+    DUPLICATE_LINKED = "duplicate_linked"  # M8: linked to a canonical job
+    DUPLICATE_UNLINKED = "duplicate_unlinked"  # M8: link removed after review
+    NORMALIZED = "normalized"  # M8: derived fields recomputed by reprocessing
 
 
 class MatchRecommendation(StrEnum):
@@ -216,3 +219,19 @@ class CrawlStatus(StrEnum):
     JS_REQUIRED = "js_required"  # needs rendering and rendering is disabled/unavailable
     UNSAFE_URL = "unsafe_url"  # SSRF protection refused the URL
     FAILED = "failed"
+
+
+class DuplicateMethod(StrEnum):
+    """Why two jobs were related (M8), strongest first."""
+
+    CANONICAL_URL = "canonical_url"  # same canonical application/source URL, same company
+    CONTENT_HASH = "content_hash"  # identical normalized content, same company
+    TITLE_LOCATION = "title_location"  # same company + normalized title + location (candidate)
+    SIMILAR_TITLE = "similar_title"  # same company, very similar title (candidate)
+
+
+class DuplicateStatus(StrEnum):
+    LINKED = "linked"  # automatic, strong rule
+    CANDIDATE = "candidate"  # needs manual review
+    CONFIRMED = "confirmed"  # reviewed: duplicate (linked)
+    REJECTED = "rejected"  # reviewed: different jobs (never suggested again)

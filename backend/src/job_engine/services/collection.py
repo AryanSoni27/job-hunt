@@ -31,6 +31,7 @@ from job_engine.models.enums import DiscoveryRunType, ExecutionStatus, ReviewSta
 from job_engine.models.job_history import JobDiscoveryRun
 from job_engine.services.execution_log import record_execution
 from job_engine.services.job_ingest import ingest_jobs
+from job_engine.services.pipeline import after_ingest
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,9 @@ class SourceReport:
     updated: int = 0
     unchanged: int = 0
     reopened: int = 0
+    expired: int = 0
+    duplicates_linked: int = 0
+    duplicate_candidates: int = 0
     error: str | None = None
     error_type: str | None = None
 
@@ -72,7 +76,8 @@ class CollectionReport:
     sources: list[SourceReport] = field(default_factory=list)
 
     def totals(self) -> dict[str, int]:
-        keys = ("fetched", "skipped", "inserted", "updated", "unchanged", "reopened")
+        keys = ("fetched", "skipped", "inserted", "updated", "unchanged", "reopened", "expired",
+                "duplicates_linked", "duplicate_candidates")
         totals = {k: sum(getattr(s, k) for s in self.sources) for k in keys}
         totals["sources_ok"] = sum(s.status == "ok" for s in self.sources)
         totals["sources_failed"] = sum(s.status == "failed" for s in self.sources)
@@ -262,6 +267,8 @@ class CollectionService:
                 source = session.get(CompanyCareerSource, source_id)
                 stats = ingest_jobs(session, source, parsed.jobs, seen_at=started,
                                     discovery_run_id=run_id)
+                post = after_ingest(session, source, stats, started, self.settings,
+                                    complete=parsed.complete and parsed.skipped == 0, run_id=run_id)
                 now = datetime.now(timezone.utc)
                 source.last_checked_at = now
                 source.last_successful_fetch_at = now
@@ -272,7 +279,7 @@ class CollectionService:
                     records_processed=stats.received,
                     metadata={"run_id": str(run_id), "source_id": str(source_id),
                               "board": board, **stats.as_dict(), "skipped": parsed.skipped,
-                              "parse_errors": parsed.errors},
+                              "parse_errors": parsed.errors, **post},
                 )
         except Exception as exc:
             item.status = "failed"
@@ -284,6 +291,9 @@ class CollectionService:
         item.status = "ok"
         item.inserted, item.updated = stats.inserted, stats.updated
         item.unchanged, item.reopened = stats.unchanged, stats.reopened
+        item.expired = post["lifecycle"]["expired"]
+        item.duplicates_linked = post.get("dedupe", {}).get("linked", 0)
+        item.duplicate_candidates = post.get("dedupe", {}).get("candidates", 0)
         if parsed.skipped:
             logger.warning("%s/%s: %d postings skipped (%s)", provider_key, board,
                            parsed.skipped, "; ".join(parsed.errors))

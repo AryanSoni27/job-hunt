@@ -6,6 +6,7 @@ from job_engine.api.collection import router as collection_router
 from job_engine.api.companies import router as companies_router
 from job_engine.api.crawler import router as crawler_router
 from job_engine.api.health import router as health_router
+from job_engine.api.jobs import router as jobs_router
 from job_engine.api.search import router as search_router
 
 api_router = APIRouter()
@@ -14,5 +15,6 @@ api_router.include_router(collection_router)
 api_router.include_router(companies_router)
 api_router.include_router(search_router)
 api_router.include_router(crawler_router)
+api_router.include_router(jobs_router)
 
 __all__ = ["api_router"]
