@@ -11,6 +11,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - M6 (search discovery) — done. `docs/search-discovery.md`.
 - M7 (career-page crawler) — done. `docs/career-crawler.md`.
 - M8 (normalization, dedupe, lifecycle) — done. `docs/job-pipeline.md`.
+- M9 (candidate profile, two-stage matching) — done. `docs/matching.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -23,6 +24,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
   - `discovery/` — company discovery sources (CSV, public lists); `services/safe_fetch.py` — SSRF/robots-safe page fetching
   - `crawler/` — careers-page extraction (`extract.py`), strategy registry, bounded crawler, Playwright renderer (`services/career_crawl.py` persists)
   - `search/` — search providers, query plan, result classification (`services/search_discovery.py` runs)
+  - `matching/` — `screening.py` (stage 1 rules), `scoring.py` (weights/penalty), `claude_cli.py` (`claude -p`, no API key), `evaluation.py` (prompt, Pydantic output, grounding); `services/matching.py` (queue, cache, runs), `services/candidate_profiles.py` (audited profile edits)
   - `utils/urls.py` — canonical URLs, company domains; `utils/text.py` — name keys
   - `config/settings.py` — YAML (`config/settings.yaml`) + env (`.env`) → validated `Settings`
   - `database/` — `Base` (declarative), `Database` (engine, pool, sessions), `check_connection`, `seed.py`
@@ -52,6 +54,8 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - Crawl: `python scripts/crawl_careers.py {sources|preview URL|run|rules} [--dry-run]` (Playwright browser: `python -m playwright install chromium-headless-shell`)
 - Maintain jobs: `python scripts/maintain_jobs.py {status|normalize|dedupe|duplicates|resolve} [--apply|--dry-run]`
 - Collect: `python scripts/collect_jobs.py [--provider X] [--dry-run] [--preview provider:board]`
+- Profile: `python scripts/manage_profile.py {list|show|import FILE|export|history|deactivate}`
+- Match: `python scripts/match_jobs.py {screen|evaluate|status|results|excluded|show|retry-failed|rescore}`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
 
 ## Collection rules
@@ -62,3 +66,11 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - Fetch company websites only through `SafeFetcher` (robots.txt + SSRF checks).
 - Crawler: only verified career_page sources (or an explicit preview URL); same-host scope; JSON-LD first, generic HTML stays conservative (never guess fields); 401/403/429/challenge -> `blocked`, never bypassed; Playwright only for empty JS shells.
 - Search results are leads only: never create jobs from snippets; stop on any block (no retries, no bypass).
+
+## Matching rules (M9)
+- Stage 1 excludes only on stated, clearly conflicting facts and always stores `{rule, reason}`; unknown -> flag, never exclusion. Sponsorship only from explicit wording.
+- Claude only via the CLI (`matching/claude_cli.py`); strip API-key env vars; no tools/MCP; never send the candidate's contact data, salary or locations to it.
+- Validate every AI answer (Pydantic + grounding: skills must occur in the job text; candidate skills are never "missing"; preferred is never required).
+- Collection/crawling must never import or wait for matching; CLI unavailable/usage limit -> tasks stay pending.
+- Cache key = job hash + profile hash + model + prompt version; bump `claude.prompt_version` when the prompt/schema changes.
+- Never insert a real or fake candidate profile from code; profiles come from the user (API/import).

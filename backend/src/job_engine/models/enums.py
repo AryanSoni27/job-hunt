@@ -235,3 +235,23 @@ class DuplicateStatus(StrEnum):
     CANDIDATE = "candidate"  # needs manual review
     CONFIRMED = "confirmed"  # reviewed: duplicate (linked)
     REJECTED = "rejected"  # reviewed: different jobs (never suggested again)
+
+
+class MatchTaskStatus(StrEnum):
+    """State of one candidate/job pair in the matching queue (M9)."""
+
+    PENDING = "pending"  # passed stage 1, waiting for the Claude evaluation
+    EXCLUDED = "excluded"  # rejected by deterministic stage 1 (reasons kept)
+    COMPLETED = "completed"  # evaluated; points at a job_match_results row
+    FAILED = "failed"  # gave up after repeated malformed output / errors
+
+
+class ProfileChangeAction(StrEnum):
+    """Audit trail of candidate profile edits (M9)."""
+
+    CREATED = "created"
+    UPDATED = "updated"
+    SKILLS_UPDATED = "skills_updated"
+    IMPORTED = "imported"
+    DEACTIVATED = "deactivated"
+    REACTIVATED = "reactivated"

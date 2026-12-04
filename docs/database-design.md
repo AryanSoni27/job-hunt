@@ -316,3 +316,17 @@ Details: `docs/career-crawler.md`.
 - `job_source_history.change_type` += `duplicate_linked`, `duplicate_unlinked`, `normalized`.
 
 Details: `docs/job-pipeline.md`.
+
+## M9 additions (migration `a9e9b185dddd`)
+
+| Change | Notes |
+|---|---|
+| `candidate_profiles.preferred_employment_types`, `work_authorized_countries` | JSONB arrays (CHECK `jsonb_typeof = 'array'`), default `[]` = not stated |
+| `candidate_profiles.requires_visa_sponsorship` | nullable boolean; NULL = not stated (never inferred) |
+| `candidate_profile_changes` | Append-only audit of profile edits: `action` (created/updated/skills_updated/imported/deactivated/reactivated), `source`, `changes` (old → new; contact fields only as "changed"), `profile_hash` after the change. FK RESTRICT. Index `(candidate_profile_id, created_at)`. |
+| `job_match_tasks` | Matching queue, one row per (profile, job) (`uq_job_match_tasks_pair`). `status` pending/excluded/completed/failed, `prescore` 0–100, `screening` (JSONB object: rule components, flags, facts), `exclusion_reasons` (JSONB array of `{rule, reason}`), `attempts ≥ 0`, `last_error`, `next_attempt_at`, `match_result_id` → `job_match_results` (RESTRICT). CHECK: `completed` requires a result; hashes are SHA-256 hex. Queue index `(candidate_profile_id, status, prescore DESC)`. `updated_at` trigger. |
+
+`job_match_results` is unchanged: M9 fills it as designed in M2 (inputs-unique,
+one `is_latest` per candidate/job). Rule-based component scores, weights,
+penalty, flags and validation notes go into `matching_details`. See
+[matching.md](matching.md).

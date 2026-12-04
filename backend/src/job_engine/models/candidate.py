@@ -3,24 +3,32 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from job_engine.database.base import Base
-from job_engine.models.enums import ProficiencyLevel, RemotePreference, str_enum
+from job_engine.models.enums import (
+    ProfileChangeAction,
+    ProficiencyLevel,
+    RemotePreference,
+    str_enum,
+)
 from job_engine.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
@@ -63,6 +71,14 @@ class CandidateProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=RemotePreference.ANY,
     )
     profile_summary: Mapped[str | None] = mapped_column(Text)
+    # M9 matching preferences. Empty lists / NULL mean "not stated" (never inferred).
+    preferred_employment_types: Mapped[list[str]] = mapped_column(
+        server_default=text("'[]'::jsonb"), default=list
+    )
+    work_authorized_countries: Mapped[list[str]] = mapped_column(
+        server_default=text("'[]'::jsonb"), default=list
+    )
+    requires_visa_sponsorship: Mapped[bool | None] = mapped_column(Boolean)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"), default=True)
 
     skills: Mapped[list[CandidateSkill]] = relationship(
@@ -74,6 +90,9 @@ class CandidateProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="candidate_profile"
     )
     applications: Mapped[list[JobApplication]] = relationship(back_populates="candidate_profile")
+    changes: Mapped[list[CandidateProfileChange]] = relationship(
+        back_populates="candidate_profile", order_by="CandidateProfileChange.created_at"
+    )
 
     __table_args__ = (
         CheckConstraint("length(btrim(full_name)) > 0", name="full_name_not_blank"),
@@ -98,6 +117,14 @@ class CandidateProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         CheckConstraint(
             "jsonb_typeof(preferred_job_titles) = 'array'", name="preferred_job_titles_is_array"
+        ),
+        CheckConstraint(
+            "jsonb_typeof(preferred_employment_types) = 'array'",
+            name="preferred_employment_types_is_array",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(work_authorized_countries) = 'array'",
+            name="work_authorized_countries_is_array",
         ),
     )
 
@@ -131,3 +158,35 @@ class CandidateSkill(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
     )
 
+
+
+class CandidateProfileChange(UUIDPrimaryKeyMixin, Base):
+    """Audit trail of profile edits (M9): which fields changed, old -> new.
+
+    Append-only. ``profile_hash`` is the matching hash after the change, so a
+    match result can be traced to the profile version it was computed from.
+    Contact details are recorded only as "changed", never with their values.
+    """
+
+    __tablename__ = "candidate_profile_changes"
+
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate_profiles.id", ondelete="RESTRICT")
+    )
+    action: Mapped[ProfileChangeAction] = mapped_column(
+        str_enum(ProfileChangeAction, "profile_change_action")
+    )
+    changes: Mapped[dict[str, Any]] = mapped_column(
+        server_default=text("'{}'::jsonb"), default=dict
+    )
+    profile_hash: Mapped[str] = mapped_column(String(64))
+    source: Mapped[str] = mapped_column(String(50), server_default="api", default="api")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    candidate_profile: Mapped[CandidateProfile] = relationship(back_populates="changes")
+
+    __table_args__ = (
+        CheckConstraint("jsonb_typeof(changes) = 'object'", name="changes_is_object"),
+        CheckConstraint("profile_hash ~ '^[0-9a-f]{64}$'", name="profile_hash_sha256_hex"),
+        Index("ix_candidate_profile_changes_profile_created", "candidate_profile_id", "created_at"),
+    )

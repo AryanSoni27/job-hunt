@@ -13,6 +13,7 @@ A local-first engine for discovering jobs worldwide.
 - **M6** — Search-engine discovery (DuckDuckGo via ddgs / HTML fallback): cached, paced, stop-on-block queries; classified leads resolved into the registry as pending_review. See [docs/search-discovery.md](docs/search-discovery.md).
 - **M7** — Custom career-page crawler: JSON-LD / per-site CSS rules / conservative generic HTML extraction, optional Playwright rendering for JS shells, robots.txt + SSRF + size/depth/page limits, blocked pages recorded never bypassed; jobs go through the common ingest pipeline. See [docs/career-crawler.md](docs/career-crawler.md).
 - **M8** — Centralized normalization (titles, locations, remote, employment, explicit experience/salary, URLs, dates), layered conservative deduplication with audit (`job_duplicates`), closure only after repeated complete fetches + grace period, bounded idempotent reprocessing. See [docs/job-pipeline.md](docs/job-pipeline.md).
+- **M9** — Candidate profile API + JSON/YAML import with an audit trail; two-stage matching: deterministic Python screening (excluded jobs keep their reasons) and Claude Code CLI evaluation (subscription, no API key) in validated, cached, resumable batches with configurable transparent scoring. See [docs/matching.md](docs/matching.md).
 
 ## Technology stack
 
@@ -134,6 +135,9 @@ backend/migrations/           Alembic environment and revisions
 backend/alembic.ini
 backend/tests/{unit,integration}
 docs/database-design.md       schema, ER diagram, constraints, indexes
+backend/src/job_engine/matching/   M9 screening, scoring, Claude CLI client, output validation
+config/candidate_profile.example.json   profile import template
 scripts/check_db.py  scripts/seed_reference_data.py
+scripts/manage_profile.py  scripts/match_jobs.py   (M9)
 logs/  reports/
 ```

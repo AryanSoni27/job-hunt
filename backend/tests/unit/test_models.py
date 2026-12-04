@@ -30,6 +30,8 @@ EXPECTED_TABLES = {
     "job_source_history",
     "job_duplicates",
     "job_match_results",
+    "job_match_tasks",
+    "candidate_profile_changes",
     "job_applications",
     "system_execution_logs",
     "search_queries",
@@ -54,6 +56,10 @@ EXPECTED_FKS = {
     ("job_skills", "skill_id"): ("skills", "RESTRICT"),
     ("job_source_history", "job_id"): ("jobs", "RESTRICT"),
     ("job_duplicates", "job_id"): ("jobs", "RESTRICT"),
+    ("job_match_tasks", "candidate_profile_id"): ("candidate_profiles", "RESTRICT"),
+    ("job_match_tasks", "job_id"): ("jobs", "RESTRICT"),
+    ("job_match_tasks", "match_result_id"): ("job_match_results", "RESTRICT"),
+    ("candidate_profile_changes", "candidate_profile_id"): ("candidate_profiles", "RESTRICT"),
     ("job_duplicates", "duplicate_of_job_id"): ("jobs", "RESTRICT"),
     ("jobs", "duplicate_of_job_id"): ("jobs", "RESTRICT"),
     ("job_source_history", "discovery_run_id"): ("job_discovery_runs", "SET NULL"),
@@ -70,7 +76,7 @@ MIGRATION = next(
 
 def test_all_models_import_and_mappers_configure():
     configure_mappers()  # raises on broken relationships/back_populates
-    assert len(models.__all__) == 17
+    assert len(models.__all__) == 19
 
 
 def test_all_tables_registered_in_metadata():

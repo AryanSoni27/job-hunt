@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -171,6 +171,102 @@ class DedupeConfig(BaseModel):
     batch_size: int = Field(default=500, ge=10, le=5000)
 
 
+class ScoringWeights(BaseModel):
+    """Component weights (points). They are normalized, so they need not sum to 100."""
+
+    core_stack: float = Field(default=30, ge=0)  # Java / backend relevance
+    framework: float = Field(default=25, ge=0)  # Spring ecosystem
+    experience: float = Field(default=20, ge=0)
+    location: float = Field(default=15, ge=0)  # location / remote compatibility
+    employment_salary: float = Field(default=10, ge=0)
+
+    @model_validator(mode="after")
+    def _positive_total(self) -> ScoringWeights:
+        if sum(self.model_dump().values()) <= 0:
+            raise ValueError("at least one scoring weight must be > 0")
+        return self
+
+
+class RecommendationThresholds(BaseModel):
+    strong_match: float = Field(default=80, ge=0, le=100)
+    good_match: float = Field(default=65, ge=0, le=100)
+    partial_match: float = Field(default=45, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> RecommendationThresholds:
+        if not self.strong_match >= self.good_match >= self.partial_match:
+            raise ValueError("thresholds must satisfy strong >= good >= partial")
+        return self
+
+
+class MatchingConfig(BaseModel):
+    """Two-stage matching (M9): deterministic screening, then Claude CLI evaluation."""
+
+    weights: ScoringWeights = Field(default_factory=ScoringWeights)
+    recommendation: RecommendationThresholds = Field(default_factory=RecommendationThresholds)
+    missing_required_penalty: float = Field(default=10, ge=0, le=50)  # points per skill
+    max_missing_required_penalty: float = Field(default=40, ge=0, le=100)
+    min_prescore_for_ai: float = Field(default=35, ge=0, le=100)
+    experience_tolerance_years: float = Field(default=1.0, ge=0, le=10)
+    salary_tolerance: float = Field(default=0.15, ge=0, le=0.9)  # 15% below the minimum
+    screen_batch_size: int = Field(default=500, ge=10, le=5000)
+    # Technology vocabulary used by the deterministic stage (lower-case).
+    core_stack_terms: list[str] = Field(default_factory=lambda: ["java", "j2ee", "jvm"])
+    backend_terms: list[str] = Field(default_factory=lambda: [
+        "backend", "back end", "server side", "api", "microservice", "microservices"])
+    framework_terms: list[str] = Field(default_factory=lambda: [
+        "spring boot", "spring security", "spring cloud", "spring data", "spring mvc",
+        "spring", "hibernate", "jpa"])
+    relevant_title_terms: list[str] = Field(default_factory=lambda: [
+        "developer", "engineer", "programmer", "sde", "software", "backend", "java",
+        "full stack", "fullstack", "member of technical staff"])
+    excluded_title_terms: list[str] = Field(default_factory=lambda: [
+        "sales", "marketing", "recruiter", "talent acquisition", "account executive",
+        "accountant", "designer", "nurse", "teacher", "lawyer", "counsel", "hr ",
+        "customer success", "customer support", "business development"])
+    senior_title_terms: list[str] = Field(default_factory=lambda: [
+        "principal", "staff", "director", "head of", "vp", "vice president", "chief",
+        "architect", "manager", "distinguished"])
+    senior_title_min_years: float = Field(default=6, ge=0, le=30)  # for senior_title_terms
+    mid_senior_title_terms: list[str] = Field(default_factory=lambda: ["senior", "sr", "lead"])
+    junior_title_terms: list[str] = Field(default_factory=lambda: [
+        "junior", "jr", "entry level", "associate", "graduate", "trainee", "fresher"])
+    # Other stacks: a title naming one of these (and none of the candidate's skills)
+    # is a different role.
+    other_stack_terms: list[str] = Field(default_factory=lambda: [
+        "python", "golang", "go", "ruby", "rails", "php", ".net", "c#", "node.js", "nodejs",
+        "javascript", "typescript", "react", "angular", "vue", "ios", "android", "swift",
+        "kotlin", "scala", "rust", "c++", "salesforce", "sap", "data scientist",
+        "machine learning", "ml", "devops", "sre", "qa", "test", "embedded", "frontend",
+        "front end", "flutter", "unity", "elixir"])
+    skill_aliases: dict[str, list[str]] = Field(default_factory=lambda: {
+        "java": ["java", "java 8", "java 11", "java 17", "java 21", "core java"],
+        "spring boot": ["spring boot", "springboot"],
+        "hibernate": ["hibernate"],
+        "jpa": ["jpa", "spring data jpa"],
+        "rest api": ["rest", "restful", "rest api", "rest apis"],
+        "sql": ["sql"],
+        "microservices": ["microservice", "microservices"],
+        "jwt": ["jwt", "json web token"],
+    })
+
+
+class ClaudeCliConfig(BaseModel):
+    """Claude Code CLI on the user's subscription (M9). No API key, no API calls."""
+
+    enabled: bool = True
+    command: str = Field(default="claude", min_length=1)
+    model: str = Field(default="sonnet", min_length=1, max_length=100)
+    prompt_version: str = Field(default="m9-v1", min_length=1, max_length=50)
+    batch_size: int = Field(default=12, ge=1, le=25)
+    max_batches_per_run: int = Field(default=5, ge=1, le=100)
+    timeout_seconds: float = Field(default=240, gt=0, le=1800)
+    max_attempts: int = Field(default=3, ge=1, le=10)
+    retry_delay_minutes: float = Field(default=30, ge=0)
+    usage_limit_cooldown_minutes: float = Field(default=60, ge=1)
+    max_description_chars: int = Field(default=5000, ge=500, le=30000)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -183,6 +279,8 @@ class YamlConfig(BaseModel):
     crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
     lifecycle: LifecycleConfig = Field(default_factory=LifecycleConfig)
     dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
+    matching: MatchingConfig = Field(default_factory=MatchingConfig)
+    claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -256,6 +354,8 @@ class Settings(BaseModel):
     crawler: CrawlerConfig = Field(default_factory=CrawlerConfig)
     lifecycle: LifecycleConfig = Field(default_factory=LifecycleConfig)
     dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
+    matching: MatchingConfig = Field(default_factory=MatchingConfig)
+    claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
 
     @property
     def safe_database_url(self) -> str:
@@ -326,6 +426,11 @@ def load_settings(
         collection=yaml_config.collection,
         discovery=yaml_config.discovery,
         search=yaml_config.search,
+        crawler=yaml_config.crawler,
+        lifecycle=yaml_config.lifecycle,
+        dedupe=yaml_config.dedupe,
+        matching=yaml_config.matching,
+        claude=yaml_config.claude,
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,
     )

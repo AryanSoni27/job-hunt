@@ -98,3 +98,37 @@ dedupe:
   similarity_threshold: 0.85
   max_candidates_per_job: 5
   batch_size: 500
+
+# Candidate matching (M9). Stage 1 is deterministic Python; only jobs that pass it
+# (and score >= min_prescore_for_ai) are queued for the Claude CLI evaluation.
+# Weights are normalized; overall = weighted components - missing-required-skill penalty.
+matching:
+  weights:
+    core_stack: 30          # Java / backend relevance
+    framework: 25           # Spring ecosystem
+    experience: 20
+    location: 15            # location / remote compatibility
+    employment_salary: 10
+  recommendation: {strong_match: 80, good_match: 65, partial_match: 45}
+  missing_required_penalty: 10      # points per missing mandatory skill
+  max_missing_required_penalty: 40
+  min_prescore_for_ai: 35
+  experience_tolerance_years: 1.0   # job minimum may exceed the candidate's years by this much
+  salary_tolerance: 0.15            # exclude only when the stated max is >15% below the minimum
+  # term lists (core_stack_terms, framework_terms, other_stack_terms, ...) have
+  # defaults in settings.py; override here if needed
+
+# Claude Code CLI (M9): runs `claude -p` on the user's Pro subscription.
+# No Anthropic API key and no API calls. Tools and MCP servers are disabled.
+claude:
+  enabled: true
+  command: claude
+  model: sonnet
+  prompt_version: m9-v1
+  batch_size: 12
+  max_batches_per_run: 5
+  timeout_seconds: 240
+  max_attempts: 3
+  retry_delay_minutes: 30
+  usage_limit_cooldown_minutes: 60
+  max_description_chars: 5000

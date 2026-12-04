@@ -1,0 +1,33 @@
+{
+  "full_name": "Your Name",
+  "email": null,
+  "phone": null,
+  "current_location": "Pune, India",
+  "preferred_locations": ["Pune, India", "India", "Remote (worldwide)", "International (visa sponsorship)"],
+  "total_experience_months": 18,
+  "current_job_title": "Java Developer",
+  "preferred_job_titles": ["Java Backend Developer", "Java Developer", "Spring Boot Developer",
+                           "Backend Engineer", "Java Software Engineer", "Software Engineer"],
+  "preferred_min_salary": null,
+  "preferred_max_salary": null,
+  "currency": null,
+  "notice_period_days": null,
+  "willing_to_relocate": true,
+  "remote_preference": "any",
+  "profile_summary": null,
+  "preferred_employment_types": ["full_time"],
+  "work_authorized_countries": ["India"],
+  "requires_visa_sponsorship": true,
+  "skills": [
+    {"name": "Java", "is_primary": true},
+    {"name": "Spring Boot", "is_primary": true},
+    {"name": "Spring Security"},
+    {"name": "JWT"},
+    {"name": "Hibernate"},
+    {"name": "JPA"},
+    {"name": "REST API"},
+    {"name": "SQL"},
+    {"name": "Oracle"},
+    {"name": "Microservices"}
+  ]
+}
