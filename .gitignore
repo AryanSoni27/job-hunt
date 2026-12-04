@@ -24,3 +24,7 @@ Thumbs.db
 
 # Database backups (may contain personal data)
 backups/
+
+# Personal input files kept out of git
+my_profile.*
+my_companies*.csv
