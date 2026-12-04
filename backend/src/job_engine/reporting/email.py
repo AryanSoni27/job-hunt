@@ -40,7 +40,14 @@ class EmailConfigError(Exception):
 
 
 class EmailSendError(Exception):
-    """SMTP delivery failed. The message never contains the password."""
+    """SMTP delivery failed. The message never contains the password.
+
+    ``transient`` = trying again later may help (timeouts, dropped connections,
+    4xx replies); authentication, refused recipients and 5xx are permanent."""
+
+    def __init__(self, message: str, *, transient: bool = False) -> None:
+        super().__init__(message)
+        self.transient = transient
 
 
 def valid_address(value: str) -> bool:
@@ -259,8 +266,12 @@ class SmtpMailer:
                                  f"({self._scrub(_smtp_reason(exc))})") from None
         except smtplib.SMTPRecipientsRefused:
             raise EmailSendError("All recipients were refused by the SMTP server") from None
-        except smtplib.SMTPDataError as exc:
-            raise EmailSendError(f"SMTP server rejected the message: {self._scrub(_smtp_reason(exc))}") from None
+        except smtplib.SMTPResponseException as exc:
+            raise EmailSendError(f"SMTP server rejected the message: {self._scrub(_smtp_reason(exc))}",
+                                 transient=400 <= exc.smtp_code < 500) from None
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, TimeoutError, ConnectionError) as exc:
+            raise EmailSendError(f"SMTP error ({type(exc).__name__}): {self._scrub(str(exc))}",
+                                 transient=True) from None
         except (smtplib.SMTPException, OSError) as exc:
             raise EmailSendError(f"SMTP error ({type(exc).__name__}): {self._scrub(str(exc))}") from None
         if refused:

@@ -21,3 +21,6 @@ reports/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Database backups (may contain personal data)
+backups/

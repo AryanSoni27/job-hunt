@@ -269,3 +269,13 @@ class DeliveryStatus(StrEnum):
 
     SENT = "sent"
     FAILED = "failed"
+
+
+class StageStatus(StrEnum):
+    """Outcome of one daily-pipeline stage (M12)."""
+
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    PARTIAL = "partial"  # ran, but some sources/items failed or work was left pending
+    FAILED = "failed"
+    SKIPPED = "skipped"  # disabled, not selected, nothing to do, or a prerequisite is missing

@@ -38,6 +38,8 @@ EXPECTED_TABLES = {
     "search_results",
     "reports",
     "report_deliveries",
+    "pipeline_runs",
+    "pipeline_stage_runs",
 }
 
 # (table, column) -> ON DELETE rule
@@ -71,6 +73,7 @@ EXPECTED_FKS = {
     ("job_applications", "job_id"): ("jobs", "RESTRICT"),
     ("reports", "candidate_profile_id"): ("candidate_profiles", "RESTRICT"),
     ("report_deliveries", "report_id"): ("reports", "RESTRICT"),
+    ("pipeline_stage_runs", "pipeline_run_id"): ("pipeline_runs", "RESTRICT"),
 }
 
 MIGRATION = next(
@@ -80,7 +83,7 @@ MIGRATION = next(
 
 def test_all_models_import_and_mappers_configure():
     configure_mappers()  # raises on broken relationships/back_populates
-    assert len(models.__all__) == 21
+    assert len(models.__all__) == 23
 
 
 def test_all_tables_registered_in_metadata():

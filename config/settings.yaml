@@ -154,3 +154,30 @@ email:
   timeout_seconds: 30
   subject_prefix: "[Job Engine]"
   max_attachment_mb: 18         # Gmail's 25 MB limit applies after base64 encoding
+
+# Daily pipeline (M12): scripts/run_pipeline.py, scheduled by Windows Task Scheduler
+# (scripts/install_daily_task.ps1). Rate limits/timeouts stay in http/crawler/search,
+# matching batch size in claude, thresholds in matching/reports, email in email.
+pipeline:
+  schedule_time: "08:00"
+  timezone: Asia/Kolkata
+  stages:                       # false = recorded as "skipped (disabled)"
+    discovery: true             # public directories + careers detection (leads stay pending_review)
+    search: false               # search-engine discovery; often rate-limited, enable deliberately
+    ats: true                   # refresh verified ATS boards and collect jobs
+    crawl: true                 # verified custom career pages
+    normalize: true             # bounded re-normalization + dedupe sweep
+    lifecycle: true             # expirations/reopenings + source health summary
+    screening: true             # deterministic candidate filtering
+    matching: true              # Claude Code CLI (pending tasks only; cached results are reused)
+    report: true                # Excel workbook
+    email: true                 # Gmail digest (once per day)
+  directory_sources: [hiring-without-whiteboards]
+  directory_limit: 200
+  detection_limit: 25           # companies probed for careers pages per run
+  detection_recheck_days: 14    # never re-probe the same company sooner
+  ats_providers: []             # empty = all supported providers
+  normalize_max_batches: 20
+  matching_max_batches: null    # null = claude.max_batches_per_run
+  max_attempts: 2               # per stage, transient errors only (network/DB/SMTP timeouts)
+  retry_backoff_seconds: 30

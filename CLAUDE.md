@@ -14,6 +14,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - M9 (candidate profile, two-stage matching) — done. `docs/matching.md`.
 - M10 (dashboard + read/aggregate API, manual application tracking) — done. `docs/dashboard.md`.
 - M11 (Excel reports, Gmail SMTP digests) — done. `docs/reporting.md`.
+- M12 (daily pipeline, Task Scheduler, operations) — done. `docs/operations.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -27,6 +28,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
   - `crawler/` — careers-page extraction (`extract.py`), strategy registry, bounded crawler, Playwright renderer (`services/career_crawl.py` persists)
   - `search/` — search providers, query plan, result classification (`services/search_discovery.py` runs)
   - `matching/` — `screening.py` (stage 1 rules), `scoring.py` (weights/penalty), `claude_cli.py` (`claude -p`, no API key), `evaluation.py` (prompt, Pydantic output, grounding); `services/matching.py` (queue, cache, runs), `services/candidate_profiles.py` (audited profile edits)
+  - `pipeline/` — `stages.py` (one function per stage, `StageOutcome`, `TransientStageError`), `runner.py` (`DailyPipeline`: ordering, advisory lock, retries, stage records, resume, dry-run plan; `PipelineServices` for injecting fakes)
   - `reporting/` — `excel.py` (pure workbook writer + sanitising), `data.py` (sheet queries), `email.py` (config validation, digest rendering, `SmtpMailer`); `services/reports.py` (generate/send/digest, delivery records, advisory lock)
   - `utils/urls.py` — canonical URLs, company domains; `utils/text.py` — name keys
   - `config/settings.py` — YAML (`config/settings.yaml`) + env (`.env`) → validated `Settings`
@@ -63,6 +65,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - Match: `python scripts/match_jobs.py {screen|evaluate|status|results|excluded|show|retry-failed|rescore}`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
 - Reports: `python scripts/reports.py {generate|send ID|latest|digest|test-email|email-status|list} [--dry-run] [--force]`
+- Pipeline: `python scripts/run_pipeline.py [run|status] [--dry-run] [--stages a,b] [--skip x] [--resume] [--force-email]`; schedule: `scripts/install_daily_task.ps1 [-WhatIf|-Uninstall]`
 - Dashboard (in `frontend/`): `npm run dev` (5173) / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build`
 
 ## Collection rules
@@ -96,3 +99,11 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - A report with a `sent` delivery is never re-sent without `force`; SMTP failure keeps the file and records the failure.
 - Tests must mock SMTP (`FakeMailer` / `smtp_factory`); never send real email from tests.
 - pandas stays on 2.3.x (3.x native module blocked by Windows Application Control here).
+
+## Pipeline rules (M12)
+- Stages are isolated: a stage error is recorded on `pipeline_stage_runs` and later stages still run; only transient errors are retried (`pipeline.max_attempts`).
+- One run at a time (session advisory lock); interrupted runs are marked failed by the next run.
+- Stages must be idempotent and never redo cached AI work; Claude unavailable -> `partial`, never `failed`.
+- Audit timestamps use the real clock; injected `now` only drives logical dates (report date, windows).
+- E2E tests use FakeTransport fixtures, `FakeCli` and `FakeMailer` — no network, Claude or SMTP.
+- Never register the scheduled task or change system settings from code/tests; the user runs `install_daily_task.ps1`.

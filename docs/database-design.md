@@ -339,3 +339,12 @@ penalty, flags and validation notes go into `matching_details`. See
 | `report_deliveries` | Append-only email attempts. `report_id` → `reports` (RESTRICT; NULL only for `kind = 'test'`), `kind` report/test, `status` sent/failed, `recipients` (JSONB array), `subject`, `forced` (re-send of an already-sent report), `attachment_included`, `attachment_size_bytes`, `error_message` (redacted, never contains the app password), `attempted_at`, `completed_at ≥ attempted_at`. Index `(report_id, status)` backs the duplicate-send check. |
 
 No credentials are stored anywhere in the database. See [reporting.md](reporting.md).
+
+## M12 additions (migration `32ceeab7dc8e`)
+
+| Change | Notes |
+|---|---|
+| `pipeline_runs` | One row per daily-pipeline run. `trigger` manual/scheduled/resume (CHECK), `status` (`pipeline_run_status`: running → succeeded / partially_succeeded / failed), `started_at`, `finished_at ≥ started_at`, `options` (JSONB object: selected stages, filters), `summary` (JSONB object: per-stage status/counts), `message` (redacted). Index `started_at DESC`. `updated_at` trigger. |
+| `pipeline_stage_runs` | One row per stage of a run, written as the stage starts and finishes (so partial progress survives a crash). `pipeline_run_id` → `pipeline_runs` (RESTRICT), `position ≥ 0`, `stage`, `status` (`pipeline_stage_status`: running/succeeded/partial/failed/skipped), `attempts ≥ 0`, `started_at`/`finished_at`, `duration_ms ≥ 0`, `counts` (JSONB object), `message`, `error` (redacted). UNIQUE `(pipeline_run_id, stage)`. `updated_at` trigger. |
+
+Concurrency uses a PostgreSQL session advisory lock, not a table. See [operations.md](operations.md).

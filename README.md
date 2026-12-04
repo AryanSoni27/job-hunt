@@ -16,6 +16,7 @@ A local-first engine for discovering jobs worldwide.
 - **M9** — Candidate profile API + JSON/YAML import with an audit trail; two-stage matching: deterministic Python screening (excluded jobs keep their reasons) and Claude Code CLI evaluation (subscription, no API key) in validated, cached, resumable batches with configurable transparent scoring. See [docs/matching.md](docs/matching.md).
 - **M10** — React dashboard (overview, new/all jobs with URL filters, job detail with match explanation and history, best matches, companies, ATS providers, manual application tracking, job history, analytics, settings) plus the read/aggregate API behind it. See [docs/dashboard.md](docs/dashboard.md).
 - **M11** — Excel reports (Pandas + OpenPyXL: Summary, Top Matches, New/All/Closed Jobs, Companies, Applications; timestamped, never overwritten, formula-injection safe) and Gmail SMTP digests with an App Password (validated config, test email, dry run, duplicate guard, delivery records). See [docs/reporting.md](docs/reporting.md).
+- **M12** — Daily pipeline (discovery → ATS + career pages → normalize/dedupe → lifecycle → screening → Claude matching → Excel report → Gmail digest) with per-stage records, failure isolation, bounded retries, a single-run lock, resume, dry run, and a Windows Task Scheduler job at 08:00 Asia/Kolkata. See [docs/operations.md](docs/operations.md).
 
 ## Technology stack
 
@@ -139,7 +140,19 @@ python scripts/reports.py digest          # generate + email (once per day unles
 
 Details and Gmail App Password setup: [docs/reporting.md](docs/reporting.md).
 
-## 9. Tests
+## 9. Daily pipeline
+
+```powershell
+python scripts/run_pipeline.py --dry-run     # what would run
+python scripts/run_pipeline.py               # run all enabled stages now
+python scripts/run_pipeline.py status        # recent runs
+.\scripts\install_daily_task.ps1             # schedule it daily at 08:00 IST (Task Scheduler)
+```
+
+Operations (scheduler, logs, backup/restore, troubleshooting, recovery, privacy):
+[docs/operations.md](docs/operations.md).
+
+## 10. Tests
 
 ```powershell
 pytest backend/tests/unit          # no database needed
@@ -164,6 +177,7 @@ config/candidate_profile.example.json   profile import template
 scripts/check_db.py  scripts/seed_reference_data.py
 scripts/manage_profile.py  scripts/match_jobs.py   (M9)
 scripts/reports.py  backend/src/job_engine/reporting/   M11 Excel + email
+scripts/run_pipeline.py  scripts/install_daily_task.ps1  backend/src/job_engine/pipeline/   M12 daily pipeline
 frontend/                     M10 React dashboard (src/pages, src/components, src/lib)
-logs/  reports/
+logs/  reports/  backups/   (git-ignored)
 ```

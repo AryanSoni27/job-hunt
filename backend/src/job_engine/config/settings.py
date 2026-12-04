@@ -307,6 +307,55 @@ class EmailConfig(BaseModel):
     max_attachment_mb: float = Field(default=18, gt=0, le=18)
 
 
+PIPELINE_STAGES = ("discovery", "search", "ats", "crawl", "normalize", "lifecycle", "screening", "matching",
+                   "report", "email")
+
+
+class PipelineStages(BaseModel):
+    """Stage enablement for the daily pipeline (M12). A disabled stage is recorded as skipped."""
+
+    discovery: bool = True  # public company directories + careers/ATS detection (leads stay pending_review)
+    search: bool = False  # search-engine discovery (M6); off by default: rate-limited, often blocked
+    ats: bool = True  # refresh verified ATS boards and collect their jobs
+    crawl: bool = True  # verified custom career pages
+    normalize: bool = True  # bounded re-normalization + dedupe sweep
+    lifecycle: bool = True  # record expirations/reopenings and source health of this run
+    screening: bool = True  # deterministic candidate filtering
+    matching: bool = True  # Claude Code CLI evaluation of pending tasks
+    report: bool = True  # Excel workbook
+    email: bool = True  # Gmail digest
+
+
+class PipelineConfig(BaseModel):
+    """Daily pipeline (M12): schedule, stage switches, limits and retry policy."""
+
+    schedule_time: str = "08:00"  # HH:MM in ``timezone`` (used by scripts/install_daily_task.ps1)
+    timezone: str = "Asia/Kolkata"
+    stages: PipelineStages = Field(default_factory=PipelineStages)
+    directory_sources: list[str] = Field(default_factory=lambda: ["hiring-without-whiteboards"])
+    directory_limit: int = Field(default=200, ge=1, le=2000)
+    detection_limit: int = Field(default=25, ge=0, le=200)  # companies probed for careers pages per run
+    detection_recheck_days: int = Field(default=14, ge=1, le=365)  # do not re-probe the same company sooner
+    ats_providers: list[str] = Field(default_factory=list)  # empty = every supported provider
+    normalize_max_batches: int = Field(default=20, ge=1, le=1000)
+    matching_max_batches: int | None = Field(default=None, ge=1, le=100)  # None = claude.max_batches_per_run
+    max_attempts: int = Field(default=2, ge=1, le=5)  # per stage, transient errors only
+    retry_backoff_seconds: float = Field(default=30, ge=0, le=600)
+
+    @field_validator("schedule_time")
+    @classmethod
+    def _hh_mm(cls, value: str) -> str:
+        hours, _, minutes = value.partition(":")
+        if not (hours.isdigit() and minutes.isdigit() and int(hours) < 24 and int(minutes) < 60 and len(minutes) == 2):
+            raise ValueError("schedule_time must be HH:MM (24 h)")
+        return f"{int(hours):02d}:{minutes}"
+
+    @field_validator("timezone")
+    @classmethod
+    def _valid_timezone(cls, value: str) -> str:
+        return ReportsConfig._valid_timezone(value)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -323,6 +372,7 @@ class YamlConfig(BaseModel):
     claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
     reports: ReportsConfig = Field(default_factory=ReportsConfig)
     email: EmailConfig = Field(default_factory=EmailConfig)
+    pipeline: PipelineConfig = Field(default_factory=PipelineConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -436,6 +486,7 @@ class Settings(BaseModel):
     claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
     reports: ReportsConfig = Field(default_factory=ReportsConfig)
     email: EmailConfig = Field(default_factory=EmailConfig)
+    pipeline: PipelineConfig = Field(default_factory=PipelineConfig)
     email_credentials: EmailCredentials = Field(default_factory=EmailCredentials, repr=False)
 
     @property
@@ -524,6 +575,7 @@ def load_settings(
         claude=yaml_config.claude,
         reports=yaml_config.reports,
         email=yaml_config.email,
+        pipeline=yaml_config.pipeline,
         email_credentials=EmailCredentials.from_env(email_env),
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,

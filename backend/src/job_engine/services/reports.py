@@ -72,6 +72,7 @@ class SendResult:
     text: str | None = None
     html: str | None = None
     problems: list[str] = field(default_factory=list)
+    transient: bool = False  # a failed send that may succeed when retried
 
 
 def _now() -> datetime:
@@ -242,7 +243,8 @@ def _deliver(session: Session, settings: Settings, delivery: ReportDelivery, sub
                                    "report_id": str(delivery.report_id) if delivery.report_id else None})
         logger.warning("Email delivery failed: %s", delivery.error_message)
         where = " The workbook is kept on disk." if delivery.report_id else ""
-        return SendResult("failed", f"{delivery.error_message}.{where}", delivery, subject, problems=problems)
+        return SendResult("failed", f"{delivery.error_message}.{where}", delivery, subject, problems=problems,
+                          transient=bool(getattr(exc, "transient", False)))
 
     delivery.status = DeliveryStatus.SENT
     delivery.completed_at = _now()
