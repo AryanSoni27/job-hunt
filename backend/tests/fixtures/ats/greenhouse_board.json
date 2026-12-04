@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "id": 1001,
+      "internal_job_id": 501,
+      "title": "Backend Engineer (Java)",
+      "absolute_url": "https://boards.greenhouse.io/examplecorp/jobs/1001",
+      "location": {"name": "Pune, Maharashtra, India"},
+      "updated_at": "2026-11-20T10:00:00-05:00",
+      "first_published": "2026-11-01T09:30:00-04:00",
+      "requisition_id": "REQ-1",
+      "company_name": "Example Corp",
+      "language": "en",
+      "metadata": null,
+      "content": "&lt;h2&gt;About the role&lt;/h2&gt;&lt;p&gt;Build &lt;strong&gt;Spring Boot&lt;/strong&gt; services.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Java 17&lt;/li&gt;&lt;li&gt;PostgreSQL&lt;/li&gt;&lt;/ul&gt;",
+      "departments": [{"id": 1, "name": "Engineering", "child_ids": [], "parent_id": null}],
+      "offices": [{"id": 2, "name": "Pune", "location": null, "child_ids": [], "parent_id": null}]
+    },
+    {
+      "id": 1002,
+      "title": "Software Engineer, Platform",
+      "absolute_url": "https://boards.greenhouse.io/examplecorp/jobs/1002",
+      "location": {"name": "Remote - India"},
+      "updated_at": "2026-11-21T10:00:00Z",
+      "content": "&lt;p&gt;Remote role.&lt;/p&gt;"
+    },
+    {
+      "id": 1003,
+      "title": "Data Analyst",
+      "absolute_url": "https://boards.greenhouse.io/examplecorp/jobs/1003",
+      "location": null
+    },
+    {
+      "id": 1004,
+      "absolute_url": "https://boards.greenhouse.io/examplecorp/jobs/1004",
+      "location": {"name": "Berlin"}
+    }
+  ],
+  "meta": {"total": 4}
+}

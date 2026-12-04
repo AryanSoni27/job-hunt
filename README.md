@@ -7,8 +7,7 @@ A local-first engine for discovering jobs worldwide.
 - **M2** — database schema: 13 tables for candidates, skills, companies, ATS sources,
   jobs, history, matching, applications and execution logs, plus reference-data seed.
   See [docs/database-design.md](docs/database-design.md).
-
-No discovery, scraping, AI or UI features yet.
+- **M3** — Greenhouse, Lever and Ashby job collection. See [docs/ats-integrations.md](docs/ats-integrations.md).
 
 ## Technology stack
 

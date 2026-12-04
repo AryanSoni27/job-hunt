@@ -28,3 +28,16 @@ logging:
   file_name: app.log
   max_bytes: 5242880      # 5 MB per file
   backup_count: 5
+
+http:
+  user_agent: "GlobalJobEngine/0.1 (+local personal job research; contact via project owner)"
+  timeout_seconds: 20
+  max_retries: 3            # retries for 429/5xx/network errors only
+  backoff_seconds: 2        # exponential: 2, 4, 8 ... capped below
+  max_backoff_seconds: 60
+  per_host_delay_seconds: 1.0   # minimum gap between requests to one host
+  max_response_bytes: 26214400  # 25 MB
+
+collection:
+  max_dry_run_sources: 10   # API dry-runs execute synchronously; keep them small
+  stale_run_hours: 6        # a "running" run older than this no longer blocks new runs

@@ -1,0 +1,49 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "6f1c0000-0000-4000-8000-0000000000a1",
+      "title": "Senior Backend Engineer",
+      "department": "Engineering",
+      "team": "Core",
+      "employmentType": "FullTime",
+      "location": "Remote (Worldwide)",
+      "secondaryLocations": [],
+      "publishedAt": "2026-11-10T08:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {"postalAddress": {"addressCountry": "United States", "addressLocality": "New York", "addressRegion": "NY"}},
+      "jobUrl": "https://jobs.ashbyhq.com/examplecorp/6f1c0000-0000-4000-8000-0000000000a1",
+      "applyUrl": "https://jobs.ashbyhq.com/examplecorp/6f1c0000-0000-4000-8000-0000000000a1/application",
+      "descriptionHtml": "<p>Own <em>Java</em> microservices.</p>",
+      "descriptionPlain": "Own Java microservices.",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "compensation": {
+        "compensationTierSummary": "$150K - $190K",
+        "summaryComponents": [
+          {"compensationType": "EquityCashValue", "interval": "1 YEAR", "currencyCode": "USD", "minValue": 10000, "maxValue": 20000},
+          {"compensationType": "Salary", "interval": "1 YEAR", "currencyCode": "USD", "minValue": 150000, "maxValue": 190000}
+        ]
+      }
+    },
+    {
+      "id": "6f1c0000-0000-4000-8000-0000000000a2",
+      "title": "Contract Java Engineer",
+      "employmentType": "Contract",
+      "location": "Pune",
+      "publishedAt": "2026-11-12T08:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": null,
+      "jobUrl": "https://jobs.ashbyhq.com/examplecorp/6f1c0000-0000-4000-8000-0000000000a2",
+      "descriptionPlain": "Plain text only."
+    },
+    {
+      "id": "6f1c0000-0000-4000-8000-0000000000a3",
+      "title": "Hidden Role",
+      "isListed": false,
+      "jobUrl": "https://jobs.ashbyhq.com/examplecorp/6f1c0000-0000-4000-8000-0000000000a3"
+    }
+  ]
+}

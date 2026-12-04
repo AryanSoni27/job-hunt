@@ -63,6 +63,31 @@ def migrated_engine(test_database_url: URL) -> Iterator[Engine]:
     engine.dispose()
 
 
+def truncate_all(engine: Engine) -> None:
+    from job_engine.database.base import Base
+
+    names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    with engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+def committed_db(migrated_engine: Engine, test_database_url: URL):
+    """A ``Database`` on the test DB whose sessions really commit (for services
+    that manage their own transactions). Tables are emptied before and after,
+    and ATS reference data is seeded."""
+    from job_engine.database.connection import Database
+    from job_engine.database.seed import seed_reference_data
+
+    settings = load_settings().model_copy(update={"database_url": test_database_url})
+    truncate_all(migrated_engine)
+    db = Database(settings, engine=migrated_engine)
+    with db.session() as session:
+        seed_reference_data(session)
+    yield db
+    truncate_all(migrated_engine)
+
+
 @pytest.fixture
 def db_session(migrated_engine: Engine) -> Iterator[Session]:
     """Session whose work is always rolled back. ``session.commit()`` inside a

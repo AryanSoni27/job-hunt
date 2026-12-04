@@ -1,0 +1,31 @@
+[
+  {
+    "id": "a1b2c3d4-0000-4000-8000-000000000001",
+    "text": "Java Developer",
+    "hostedUrl": "https://jobs.lever.co/examplecorp/a1b2c3d4-0000-4000-8000-000000000001",
+    "applyUrl": "https://jobs.lever.co/examplecorp/a1b2c3d4-0000-4000-8000-000000000001/apply",
+    "createdAt": 1764000000000,
+    "country": "IN",
+    "workplaceType": "hybrid",
+    "categories": {"commitment": "Full-time", "location": "Bengaluru", "team": "Engineering", "allLocations": ["Bengaluru"]},
+    "description": "<div>We use <b>Spring Boot</b>.</div>",
+    "lists": [{"text": "Requirements", "content": "<li>1+ years Java</li><li>REST APIs</li>"}],
+    "additional": "<div>Benefits apply.</div>",
+    "salaryRange": {"min": 1200000, "max": 1800000, "currency": "INR", "interval": "per-year-salary"}
+  },
+  {
+    "id": "a1b2c3d4-0000-4000-8000-000000000002",
+    "text": "Engineering Intern",
+    "hostedUrl": "https://jobs.lever.co/examplecorp/a1b2c3d4-0000-4000-8000-000000000002",
+    "createdAt": 1764100000000,
+    "country": "ZZ",
+    "workplaceType": "unspecified",
+    "categories": {"commitment": "Internship", "location": "Remote"}
+  },
+  {
+    "id": "a1b2c3d4-0000-4000-8000-000000000003",
+    "text": "Support Specialist",
+    "hostedUrl": "https://jobs.lever.co/examplecorp/a1b2c3d4-0000-4000-8000-000000000003",
+    "categories": {"commitment": "Scholarship"}
+  }
+]

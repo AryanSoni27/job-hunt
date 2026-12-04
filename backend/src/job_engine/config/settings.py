@@ -72,11 +72,28 @@ class LoggingConfig(BaseModel):
         return value.upper() if isinstance(value, str) else value
 
 
+class HttpConfig(BaseModel):
+    user_agent: str = Field(default="GlobalJobEngine/0.1 (+local personal job research)", min_length=5)
+    timeout_seconds: float = Field(default=20, gt=0)
+    max_retries: int = Field(default=3, ge=0, le=10)
+    backoff_seconds: float = Field(default=2, ge=0)
+    max_backoff_seconds: float = Field(default=60, ge=0)
+    per_host_delay_seconds: float = Field(default=1.0, ge=0)
+    max_response_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+
+
+class CollectionConfig(BaseModel):
+    max_dry_run_sources: int = Field(default=10, ge=1)
+    stale_run_hours: float = Field(default=6, gt=0)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
     database: DatabasePoolConfig = Field(default_factory=DatabasePoolConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    http: HttpConfig = Field(default_factory=HttpConfig)
+    collection: CollectionConfig = Field(default_factory=CollectionConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -143,6 +160,8 @@ class Settings(BaseModel):
     logging: LoggingConfig
     database_url: URL
     project_root: Path
+    http: HttpConfig = Field(default_factory=HttpConfig)
+    collection: CollectionConfig = Field(default_factory=CollectionConfig)
 
     @property
     def safe_database_url(self) -> str:
@@ -209,6 +228,8 @@ def load_settings(
         api=yaml_config.api,
         database=yaml_config.database,
         logging=yaml_config.logging,
+        http=yaml_config.http,
+        collection=yaml_config.collection,
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,
     )

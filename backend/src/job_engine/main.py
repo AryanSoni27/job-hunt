@@ -16,6 +16,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from job_engine.api import api_router
 from job_engine.config.settings import Settings, get_settings
 from job_engine.database.connection import Database
+from job_engine.http_client import HttpClient
+from job_engine.services.collection import CollectionService
 from job_engine.utils.logger import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -32,6 +34,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         backup_count=settings.logging.backup_count,
     )
     db = database or Database(settings)
+    http = HttpClient(settings.http)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -44,6 +47,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
             log_file,
         )
         yield
+        http.close()
         db.dispose()
         logger.info("Shutdown complete")
 
@@ -58,6 +62,8 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     )
     app.state.settings = settings
     app.state.db = db
+    app.state.http = http
+    app.state.collection = CollectionService(db, http, settings)
 
     app.add_middleware(
         CORSMiddleware,
