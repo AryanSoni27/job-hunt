@@ -101,6 +101,39 @@ class DiscoveryConfig(BaseModel):
     ])
 
 
+class SearchConfig(BaseModel):
+    """Search-engine discovery (M6). Conservative defaults: few queries per run,
+    long refresh interval, pauses between queries, stop on any block."""
+
+    # In order of preference; unavailable ones are skipped (see search/providers.py).
+    enabled_providers: list[str] = Field(default_factory=lambda: ["ddgs", "duckduckgo_html"])
+    max_queries_per_run: int = Field(default=10, ge=1, le=100)
+    max_dry_run_queries: int = Field(default=3, ge=1, le=10)
+    results_per_query: int = Field(default=10, ge=1, le=25)
+    delay_between_queries_seconds: float = Field(default=10, ge=0)
+    delay_jitter_seconds: float = Field(default=5, ge=0)
+    refresh_after_hours: float = Field(default=168, gt=0)  # cached results reused for a week
+    failure_cooldown_hours: float = Field(default=24, gt=0)
+    blocked_cooldown_hours: float = Field(default=12, gt=0)
+    max_consecutive_failures: int = Field(default=3, ge=1)
+    max_consecutive_empty: int = Field(default=3, ge=1)  # silent blocks look like "no results"
+    timeout_seconds: float = Field(default=15, gt=0)
+    roles: list[str] = Field(default_factory=lambda: [
+        "Java Developer", "Java Backend Developer", "Spring Boot Developer",
+        "Backend Engineer", "Java Software Engineer", "Software Engineer",
+    ])
+    # Broad roles are paired with this term to keep queries focused.
+    broad_roles: list[str] = Field(default_factory=lambda: ["Backend Engineer", "Software Engineer"])
+    focus_term: str = "Java"
+    india_locations: list[str] = Field(default_factory=lambda: [
+        "Pune", "India", "Bengaluru", "Hyderabad", "Chennai", "Mumbai", "Gurugram", "Noida",
+    ])
+    ats_sites: list[str] = Field(default_factory=lambda: [
+        "boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com", "apply.workable.com",
+    ])
+    ats_site_locations: list[str] = Field(default_factory=lambda: ["Pune", "India"])
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -109,6 +142,7 @@ class YamlConfig(BaseModel):
     http: HttpConfig = Field(default_factory=HttpConfig)
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
+    search: SearchConfig = Field(default_factory=SearchConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -178,6 +212,7 @@ class Settings(BaseModel):
     http: HttpConfig = Field(default_factory=HttpConfig)
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
     discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
+    search: SearchConfig = Field(default_factory=SearchConfig)
 
     @property
     def safe_database_url(self) -> str:
@@ -247,6 +282,7 @@ def load_settings(
         http=yaml_config.http,
         collection=yaml_config.collection,
         discovery=yaml_config.discovery,
+        search=yaml_config.search,
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,
     )

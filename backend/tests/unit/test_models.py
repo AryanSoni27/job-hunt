@@ -31,6 +31,8 @@ EXPECTED_TABLES = {
     "job_match_results",
     "job_applications",
     "system_execution_logs",
+    "search_queries",
+    "search_results",
 }
 
 # (table, column) -> ON DELETE rule
@@ -41,6 +43,10 @@ EXPECTED_FKS = {
     ("company_career_sources", "ats_provider_id"): ("ats_providers", "RESTRICT"),
     ("company_discovery_records", "company_id"): ("companies", "RESTRICT"),
     ("company_discovery_records", "discovery_run_id"): ("job_discovery_runs", "SET NULL"),
+    ("search_results", "search_query_id"): ("search_queries", "RESTRICT"),
+    ("search_results", "discovery_run_id"): ("job_discovery_runs", "SET NULL"),
+    ("search_results", "company_id"): ("companies", "RESTRICT"),
+    ("search_results", "career_source_id"): ("company_career_sources", "RESTRICT"),
     ("jobs", "company_id"): ("companies", "RESTRICT"),
     ("jobs", "career_source_id"): ("company_career_sources", "RESTRICT"),
     ("job_skills", "job_id"): ("jobs", "CASCADE"),
@@ -60,7 +66,7 @@ MIGRATION = next(
 
 def test_all_models_import_and_mappers_configure():
     configure_mappers()  # raises on broken relationships/back_populates
-    assert len(models.__all__) == 14
+    assert len(models.__all__) == 16
 
 
 def test_all_tables_registered_in_metadata():
@@ -160,11 +166,15 @@ def test_is_remote_is_generated_column():
 
 
 def test_updated_at_trigger_list_matches_models():
-    spec = importlib.util.spec_from_file_location("m2_migration", MIGRATION)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    """Every table with updated_at gets its trigger in some migration's UPDATED_AT_TABLES."""
+    triggered: set[str] = set()
+    for path in sorted(MIGRATION.parent.glob("*.py")):
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        triggered |= set(getattr(module, "UPDATED_AT_TABLES", ()))
     with_updated_at = {t.name for t in Base.metadata.tables.values() if "updated_at" in t.c}
-    assert set(module.UPDATED_AT_TABLES) == with_updated_at
+    assert triggered == with_updated_at
 
 
 def test_error_text_is_redacted_on_assignment():

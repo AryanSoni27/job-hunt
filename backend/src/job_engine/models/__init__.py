@@ -8,6 +8,7 @@ from job_engine.models.execution_log import SystemExecutionLog
 from job_engine.models.job import Job, JobSkill
 from job_engine.models.job_history import JobDiscoveryRun, JobSourceHistory
 from job_engine.models.matching import JobMatchResult
+from job_engine.models.search import SearchQuery, SearchResult
 from job_engine.models.skill import Skill
 
 __all__ = [
@@ -23,6 +24,8 @@ __all__ = [
     "JobMatchResult",
     "JobSkill",
     "JobSourceHistory",
+    "SearchQuery",
+    "SearchResult",
     "Skill",
     "SystemExecutionLog",
 ]

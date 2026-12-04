@@ -125,12 +125,13 @@ class HttpClient:
         return self.request("POST", url, headers=merged, json_body=body).json()
 
     def request(self, method: str, url: str, *, headers: dict[str, str] | None = None,
-                allow_redirects: bool = True, json_body: Any = None) -> HttpResponse:
+                allow_redirects: bool = True, json_body: Any = None,
+                form_body: dict[str, str] | None = None) -> HttpResponse:
         attempt = 0
         while True:
             try:
-                return self._send(method, url, headers=headers,
-                                  allow_redirects=allow_redirects, json_body=json_body)
+                return self._send(method, url, headers=headers, allow_redirects=allow_redirects,
+                                  json_body=json_body, form_body=form_body)
             except HttpError as exc:
                 if not exc.retryable or attempt >= self.config.max_retries:
                     raise
@@ -169,7 +170,8 @@ class HttpClient:
         return min(delay, self.config.max_backoff_seconds)
 
     def _send(self, method: str, url: str, *, headers: dict[str, str] | None,
-              allow_redirects: bool, json_body: Any = None) -> HttpResponse:
+              allow_redirects: bool, json_body: Any = None,
+              form_body: dict[str, str] | None = None) -> HttpResponse:
         self._throttle(url)
         try:
             response = self.session.request(
@@ -177,6 +179,7 @@ class HttpClient:
                 url,
                 headers=headers,
                 json=json_body,
+                data=form_body,
                 timeout=self.config.timeout_seconds,
                 stream=True,
                 allow_redirects=allow_redirects,

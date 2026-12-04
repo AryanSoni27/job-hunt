@@ -9,6 +9,7 @@ alembic==1.20.1
 PyYAML==6.0.4
 python-dotenv==1.2.4
 requests==2.34.2
+ddgs==9.16.1  # M6 search discovery (DuckDuckGo HTML backend only)
 beautifulsoup4==4.15.0
 
 # Testing

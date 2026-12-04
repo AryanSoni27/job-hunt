@@ -10,6 +10,7 @@ A local-first engine for discovering jobs worldwide.
 - **M3** — Greenhouse, Lever and Ashby job collection. See [docs/ats-integrations.md](docs/ats-integrations.md).
 - **M4** — Workable, Recruitee, Personio, Teamtailor (supported), Workday (partial), SmartRecruiters (unsupported: robots.txt). Same doc.
 - **M5** — Company discovery: CSV import, public directory source, de-duplication with provenance, review status, careers/ATS detection. See [docs/company-discovery.md](docs/company-discovery.md).
+- **M6** — Search-engine discovery (DuckDuckGo via ddgs / HTML fallback): cached, paced, stop-on-block queries; classified leads resolved into the registry as pending_review. See [docs/search-discovery.md](docs/search-discovery.md).
 
 ## Technology stack
 

@@ -136,6 +136,33 @@ class DiscoveryRunType(StrEnum):
     COMPANY_IMPORT = "company_import"  # CSV import (no job collection)
     COMPANY_DISCOVERY = "company_discovery"  # public directory adapters
     CAREER_DETECTION = "career_detection"  # careers page / ATS board detection
+    SEARCH_DISCOVERY = "search_discovery"  # search-engine leads (M6)
+
+
+class SearchQueryStatus(StrEnum):
+    SUCCEEDED = "succeeded"
+    EMPTY = "empty"  # provider answered with no results
+    FAILED = "failed"  # timeout / network / unexpected provider error
+    BLOCKED = "blocked"  # rate limit, CAPTCHA or access-denied challenge: stop, never bypass
+
+
+class SearchResultClass(StrEnum):
+    CAREER_PAGE = "career_page"  # a company's own careers page
+    ATS_BOARD = "ats_board"  # a recognised ATS job board
+    JOB_LISTING = "job_listing"  # one posting (lead only; never a job record by itself)
+    DIRECTORY = "directory"  # job boards / aggregators / company directories
+    IRRELEVANT = "irrelevant"
+    UNCERTAIN = "uncertain"
+
+
+class SearchResolution(StrEnum):
+    EXISTING_SOURCE = "existing_source"  # board/page already registered
+    MATCHED_COMPANY = "matched_company"  # company known; nothing new added
+    NEW_SOURCE = "new_source"  # source added to a known company (pending_review)
+    NEW_COMPANY = "new_company"  # company (+ source) added as pending_review
+    NEEDS_REVIEW = "needs_review"  # plausible lead that could not be resolved safely
+    IGNORED = "ignored"  # directory / irrelevant
+    DUPLICATE = "duplicate"  # same canonical URL already resolved by an earlier result
 
 
 class RunStatus(StrEnum):

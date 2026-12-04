@@ -282,3 +282,16 @@ automatically, so running them never touches development data.
   `job_discovery_runs.run_type` += `company_import`, `company_discovery`, `career_detection`.
 
 Details: `docs/company-discovery.md`.
+
+## M6 additions (migration `dabbc7a4b994`)
+
+- `search_queries` — provider, query_text, region (unique together), tags, is_active,
+  cache/refresh state (`last_status`, `last_run_at`, `last_succeeded_at`,
+  `next_allowed_at`, `last_error`, `last_result_count`, `run_count`).
+- `search_results` — query (RESTRICT), run (SET NULL), provider, rank, url,
+  canonical_url, title, snippet, `classification`, `resolution`, optional company /
+  career source (RESTRICT), details, first/last seen, seen_count; unique
+  (search_query_id, canonical_url).
+- `job_discovery_runs.run_type` += `search_discovery`. Both tables have `updated_at` triggers.
+
+Details: `docs/search-discovery.md`.

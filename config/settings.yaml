@@ -50,3 +50,20 @@ discovery:                  # company discovery (no job collection)
   detection_max_pages_per_company: 5   # page fetches per company (robots.txt excluded)
   detection_batch_limit: 50
   career_paths: ["/careers", "/jobs", "/company/careers", "/about/careers", "/join-us"]
+
+search:                     # search-engine discovery (leads only, never job records)
+  # preference order; ddgs (backend pinned to duckduckgo) is skipped where it cannot load,
+  # duckduckgo_html calls the same endpoint through the project HTTP client
+  enabled_providers: [ddgs, duckduckgo_html]
+  max_queries_per_run: 10
+  max_dry_run_queries: 3
+  results_per_query: 10
+  delay_between_queries_seconds: 10
+  delay_jitter_seconds: 5
+  refresh_after_hours: 168  # a query is not repeated within a week (cached results)
+  failure_cooldown_hours: 24
+  blocked_cooldown_hours: 12   # after a rate limit / CAPTCHA: stop and wait, never bypass
+  max_consecutive_failures: 3
+  max_consecutive_empty: 3
+  timeout_seconds: 15
+  # roles / locations / ATS sites have defaults in settings.py; override here if needed

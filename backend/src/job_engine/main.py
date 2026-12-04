@@ -19,6 +19,7 @@ from job_engine.database.connection import Database
 from job_engine.http_client import HttpClient
 from job_engine.services.collection import CollectionService
 from job_engine.services.company_discovery import CompanyDiscoveryService
+from job_engine.services.search_discovery import SearchDiscoveryService
 from job_engine.utils.logger import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     app.state.http = http
     app.state.collection = CollectionService(db, http, settings)
     app.state.discovery = CompanyDiscoveryService(db, http, settings)
+    app.state.search = SearchDiscoveryService(db, settings)
 
     app.add_middleware(
         CORSMiddleware,
