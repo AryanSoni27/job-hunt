@@ -11,6 +11,7 @@ from job_engine.api.dashboard import router as dashboard_router
 from job_engine.api.health import router as health_router
 from job_engine.api.jobs import router as jobs_router
 from job_engine.api.matching import router as matching_router
+from job_engine.api.reports import router as reports_router
 from job_engine.api.search import router as search_router
 
 api_router = APIRouter()
@@ -24,5 +25,6 @@ api_router.include_router(job_browse_router)  # after jobs_router: /jobs/{job_id
 api_router.include_router(dashboard_router)
 api_router.include_router(candidates_router)
 api_router.include_router(matching_router)
+api_router.include_router(reports_router)
 
 __all__ = ["api_router"]

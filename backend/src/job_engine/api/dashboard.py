@@ -170,6 +170,8 @@ def public_settings(settings: SettingsDep, request: Request) -> dict[str, Any]:
                      if k in ("weights", "recommendation", "missing_required_penalty",
                               "max_missing_required_penalty", "min_prescore_for_ai",
                               "experience_tolerance_years", "salary_tolerance")},
+        "reports": settings.reports.model_dump(),
+        "email": settings.email.model_dump(),  # host/port/TLS only; credentials live in the environment
         "claude": {k: v for k, v in settings.claude.model_dump().items() if k != "command"}
         | {"available": bool(matching and matching.cli.available())},
     }

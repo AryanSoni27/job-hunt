@@ -330,3 +330,12 @@ Details: `docs/job-pipeline.md`.
 one `is_latest` per candidate/job). Rule-based component scores, weights,
 penalty, flags and validation notes go into `matching_details`. See
 [matching.md](matching.md).
+
+## M11 additions (migration `6b1ba468e883`)
+
+| Change | Notes |
+|---|---|
+| `reports` | One row per generated workbook, failed generations included. `report_type` (`daily`), `report_date` (local date in `reports.timezone`), `candidate_profile_id` → `candidate_profiles` (RESTRICT, nullable), `status` generated/failed, `file_path` (relative to the project root; CHECK: `generated` requires a file), `file_size_bytes ≥ 0`, `sheet_rows` and `summary` (JSONB objects: counts, high-match threshold, top matches, source failures), `error_message` (redacted), `generated_at`. Index `(report_type, report_date DESC)`. `updated_at` trigger. |
+| `report_deliveries` | Append-only email attempts. `report_id` → `reports` (RESTRICT; NULL only for `kind = 'test'`), `kind` report/test, `status` sent/failed, `recipients` (JSONB array), `subject`, `forced` (re-send of an already-sent report), `attachment_included`, `attachment_size_bytes`, `error_message` (redacted, never contains the app password), `attempted_at`, `completed_at ≥ attempted_at`. Index `(report_id, status)` backs the duplicate-send check. |
+
+No credentials are stored anywhere in the database. See [reporting.md](reporting.md).

@@ -139,6 +139,11 @@ def _order(stmt: Select, f: JobFilters) -> Select:
     return stmt.order_by(o(key), Job.first_seen_at.desc(), Job.id)
 
 
+# Public names for reuse by reports (M11).
+job_query = _job_query
+order_jobs = _order
+
+
 def job_brief(job: Job, company: str, provider_name: str | None, provider_key: str | None,
               source_type: Any, score: Decimal | None, recommendation: Any) -> dict[str, Any]:
     salary = None

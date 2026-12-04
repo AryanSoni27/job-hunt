@@ -132,3 +132,25 @@ claude:
   retry_delay_minutes: 30
   usage_limit_cooldown_minutes: 60
   max_description_chars: 5000
+
+# Excel reports (M11). Files are timestamped under reports/ and never overwritten.
+reports:
+  output_dir: reports
+  timezone: Asia/Kolkata        # report date + times shown in workbooks and emails
+  top_matches_limit: 100
+  new_jobs_hours: 24            # "New Jobs" = first seen within this window
+  closed_jobs_days: 30          # "Closed Jobs" = expired/closed within this window
+  max_rows_per_sheet: 20000     # larger sheets are truncated and say so in Summary
+  high_match_min_score: null    # null = matching.recommendation.good_match
+  digest_top_matches: 10
+
+# Gmail SMTP (M11). Credentials and addresses live only in .env:
+# SMTP_USERNAME, SMTP_APP_PASSWORD (Google App Password), EMAIL_SENDER, EMAIL_RECIPIENTS.
+email:
+  enabled: true
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  security: starttls            # starttls (587) or ssl (465)
+  timeout_seconds: 30
+  subject_prefix: "[Job Engine]"
+  max_attachment_mb: 18         # Gmail's 25 MB limit applies after base64 encoding

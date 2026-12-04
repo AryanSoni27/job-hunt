@@ -13,6 +13,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - M8 (normalization, dedupe, lifecycle) — done. `docs/job-pipeline.md`.
 - M9 (candidate profile, two-stage matching) — done. `docs/matching.md`.
 - M10 (dashboard + read/aggregate API, manual application tracking) — done. `docs/dashboard.md`.
+- M11 (Excel reports, Gmail SMTP digests) — done. `docs/reporting.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -26,6 +27,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
   - `crawler/` — careers-page extraction (`extract.py`), strategy registry, bounded crawler, Playwright renderer (`services/career_crawl.py` persists)
   - `search/` — search providers, query plan, result classification (`services/search_discovery.py` runs)
   - `matching/` — `screening.py` (stage 1 rules), `scoring.py` (weights/penalty), `claude_cli.py` (`claude -p`, no API key), `evaluation.py` (prompt, Pydantic output, grounding); `services/matching.py` (queue, cache, runs), `services/candidate_profiles.py` (audited profile edits)
+  - `reporting/` — `excel.py` (pure workbook writer + sanitising), `data.py` (sheet queries), `email.py` (config validation, digest rendering, `SmtpMailer`); `services/reports.py` (generate/send/digest, delivery records, advisory lock)
   - `utils/urls.py` — canonical URLs, company domains; `utils/text.py` — name keys
   - `config/settings.py` — YAML (`config/settings.yaml`) + env (`.env`) → validated `Settings`
   - `database/` — `Base` (declarative), `Database` (engine, pool, sessions), `check_connection`, `seed.py`
@@ -60,6 +62,7 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - Profile: `python scripts/manage_profile.py {list|show|import FILE|export|history|deactivate}`
 - Match: `python scripts/match_jobs.py {screen|evaluate|status|results|excluded|show|retry-failed|rescore}`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
+- Reports: `python scripts/reports.py {generate|send ID|latest|digest|test-email|email-status|list} [--dry-run] [--force]`
 - Dashboard (in `frontend/`): `npm run dev` (5173) / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build`
 
 ## Collection rules
@@ -85,3 +88,11 @@ Frontend: `frontend/` (React 19 + TS + Vite + Tailwind 4 + shadcn-style Radix co
 - Applications are tracked manually; nothing is ever submitted to an employer.
 - `/api/settings/public` must never expose the DB URL, credentials, paths or the Claude command.
 - Job filters live in the URL; lists are paginated server-side; aggregates are computed in SQL.
+
+## Reporting rules (M11)
+- Never overwrite a report file; record every generation and delivery attempt (`reports`, `report_deliveries`).
+- Sanitise every text cell (`reporting/excel.safe_text`); the workbook must contain no formulas; links only for http(s).
+- Email only via Gmail SMTP + App Password from `.env`; never log/store/return the password; mask addresses in API output.
+- A report with a `sent` delivery is never re-sent without `force`; SMTP failure keeps the file and records the failure.
+- Tests must mock SMTP (`FakeMailer` / `smtp_factory`); never send real email from tests.
+- pandas stays on 2.3.x (3.x native module blocked by Windows Application Control here).

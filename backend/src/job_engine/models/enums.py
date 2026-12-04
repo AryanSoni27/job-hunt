@@ -255,3 +255,17 @@ class ProfileChangeAction(StrEnum):
     IMPORTED = "imported"
     DEACTIVATED = "deactivated"
     REACTIVATED = "reactivated"
+
+
+class ReportStatus(StrEnum):
+    """Excel report generation outcome (M11)."""
+
+    GENERATED = "generated"
+    FAILED = "failed"
+
+
+class DeliveryStatus(StrEnum):
+    """Outcome of one email delivery attempt for a report (M11)."""
+
+    SENT = "sent"
+    FAILED = "failed"

@@ -267,6 +267,46 @@ class ClaudeCliConfig(BaseModel):
     max_description_chars: int = Field(default=5000, ge=500, le=30000)
 
 
+class ReportsConfig(BaseModel):
+    """Excel reports (M11). Paths are relative to the project root."""
+
+    output_dir: str = Field(default="reports", min_length=1)
+    timezone: str = "Asia/Kolkata"  # report date and the times shown in workbooks/emails
+    top_matches_limit: int = Field(default=100, ge=1, le=5000)
+    new_jobs_hours: int = Field(default=24, ge=1, le=24 * 30)
+    closed_jobs_days: int = Field(default=30, ge=1, le=365)
+    max_rows_per_sheet: int = Field(default=20_000, ge=100, le=1_000_000)
+    # None = use matching.recommendation.good_match
+    high_match_min_score: float | None = Field(default=None, ge=0, le=100)
+    digest_top_matches: int = Field(default=10, ge=1, le=50)
+
+    @field_validator("timezone")
+    @classmethod
+    def _valid_timezone(cls, value: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"unknown timezone {value!r}") from None
+        return value
+
+
+class EmailConfig(BaseModel):
+    """Gmail SMTP delivery (M11). Credentials, sender and recipients come from the
+    environment (``SMTP_USERNAME``, ``SMTP_APP_PASSWORD``, ``EMAIL_SENDER``,
+    ``EMAIL_RECIPIENTS``), never from this file."""
+
+    enabled: bool = True
+    smtp_host: str = Field(default="smtp.gmail.com", min_length=1)
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    security: Literal["starttls", "ssl"] = "starttls"  # 587 + STARTTLS or 465 + implicit TLS
+    timeout_seconds: float = Field(default=30, gt=0, le=300)
+    subject_prefix: str = Field(default="[Job Engine]", max_length=50)
+    # Gmail rejects messages over 25 MB after base64 encoding (+~37 %).
+    max_attachment_mb: float = Field(default=18, gt=0, le=18)
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -281,6 +321,8 @@ class YamlConfig(BaseModel):
     dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
     matching: MatchingConfig = Field(default_factory=MatchingConfig)
     claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
+    reports: ReportsConfig = Field(default_factory=ReportsConfig)
+    email: EmailConfig = Field(default_factory=EmailConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -336,6 +378,42 @@ def build_database_url(env: DatabaseEnvSettings) -> URL:
     )
 
 
+class EmailEnvSettings(BaseSettings):
+    """SMTP credentials and addresses read from the environment / .env (M11)."""
+
+    model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
+
+    smtp_username: str = ""
+    smtp_app_password: SecretStr = SecretStr("")
+    email_sender: str = ""
+    email_recipients: str = ""  # comma-separated
+
+
+class EmailCredentials(BaseModel):
+    """Resolved email identity. ``password`` stays a SecretStr everywhere."""
+
+    model_config = {"frozen": True}
+
+    username: str = ""
+    password: SecretStr = SecretStr("")
+    sender: str = ""  # defaults to username
+    recipients: tuple[str, ...] = ()
+
+    @classmethod
+    def from_env(cls, env: EmailEnvSettings) -> EmailCredentials:
+        username = env.smtp_username.strip()
+        # Google shows app passwords in groups of four; spaces are not part of it.
+        password = SecretStr(env.smtp_app_password.get_secret_value().replace(" ", "").strip())
+        recipients = tuple(r.strip() for r in env.email_recipients.split(",") if r.strip())
+        return cls(username=username, password=password,
+                   sender=env.email_sender.strip() or username, recipients=recipients)
+
+    def __repr__(self) -> str:
+        return f"EmailCredentials(username={self.username!r}, password=***, recipients={len(self.recipients)})"
+
+    __str__ = __repr__
+
+
 class Settings(BaseModel):
     """Validated application settings."""
 
@@ -356,6 +434,14 @@ class Settings(BaseModel):
     dedupe: DedupeConfig = Field(default_factory=DedupeConfig)
     matching: MatchingConfig = Field(default_factory=MatchingConfig)
     claude: ClaudeCliConfig = Field(default_factory=ClaudeCliConfig)
+    reports: ReportsConfig = Field(default_factory=ReportsConfig)
+    email: EmailConfig = Field(default_factory=EmailConfig)
+    email_credentials: EmailCredentials = Field(default_factory=EmailCredentials, repr=False)
+
+    @property
+    def reports_directory(self) -> Path:
+        path = Path(self.reports.output_dir)
+        return path if path.is_absolute() else self.project_root / path
 
     @property
     def safe_database_url(self) -> str:
@@ -417,6 +503,11 @@ def load_settings(
             _format_validation_error("database environment settings", exc)
         ) from None
 
+    try:
+        email_env = EmailEnvSettings(_env_file=env_file)  # type: ignore[call-arg]
+    except ValidationError as exc:
+        raise ConfigurationError(_format_validation_error("email environment settings", exc)) from None
+
     return Settings(
         app=yaml_config.app,
         api=yaml_config.api,
@@ -431,6 +522,9 @@ def load_settings(
         dedupe=yaml_config.dedupe,
         matching=yaml_config.matching,
         claude=yaml_config.claude,
+        reports=yaml_config.reports,
+        email=yaml_config.email,
+        email_credentials=EmailCredentials.from_env(email_env),
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,
     )

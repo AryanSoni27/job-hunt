@@ -12,6 +12,9 @@ requests==2.34.2
 ddgs==9.16.1  # M6 search discovery (DuckDuckGo HTML backend only)
 beautifulsoup4==4.15.0
 playwright==1.65.3  # M7: JS rendering of public careers pages (python -m playwright install chromium-headless-shell)
+pandas==2.3.3  # M11 reports. 3.x wheels are blocked by Windows Application Control on the dev machine
+openpyxl==3.1.5  # M11 .xlsx writing/formatting
+tzdata==2026.6  # IANA time zones on Windows (reports.timezone)
 
 # Testing
 pytest==9.2.0

@@ -15,7 +15,7 @@ from .conftest import run_alembic
 pytestmark = pytest.mark.integration
 
 M1_BASELINE = "f32c2045b7f6"
-HEAD = "a9e9b185dddd"  # latest migration (M9)
+HEAD = "6b1ba468e883"  # latest migration (M11)
 
 
 def _tables(engine: Engine) -> set[str]:

@@ -15,6 +15,7 @@ A local-first engine for discovering jobs worldwide.
 - **M8** — Centralized normalization (titles, locations, remote, employment, explicit experience/salary, URLs, dates), layered conservative deduplication with audit (`job_duplicates`), closure only after repeated complete fetches + grace period, bounded idempotent reprocessing. See [docs/job-pipeline.md](docs/job-pipeline.md).
 - **M9** — Candidate profile API + JSON/YAML import with an audit trail; two-stage matching: deterministic Python screening (excluded jobs keep their reasons) and Claude Code CLI evaluation (subscription, no API key) in validated, cached, resumable batches with configurable transparent scoring. See [docs/matching.md](docs/matching.md).
 - **M10** — React dashboard (overview, new/all jobs with URL filters, job detail with match explanation and history, best matches, companies, ATS providers, manual application tracking, job history, analytics, settings) plus the read/aggregate API behind it. See [docs/dashboard.md](docs/dashboard.md).
+- **M11** — Excel reports (Pandas + OpenPyXL: Summary, Top Matches, New/All/Closed Jobs, Companies, Applications; timestamped, never overwritten, formula-injection safe) and Gmail SMTP digests with an App Password (validated config, test email, dry run, duplicate guard, delivery records). See [docs/reporting.md](docs/reporting.md).
 
 ## Technology stack
 
@@ -23,6 +24,7 @@ A local-first engine for discovering jobs worldwide.
 | Backend | Python 3.12+, FastAPI, Uvicorn, Pydantic, Pydantic Settings |
 | Database | PostgreSQL (local only), SQLAlchemy 2.x, psycopg 3, Alembic |
 | Support | PyYAML, python-dotenv, `logging` with rotating files, Pytest |
+| Reports / email | Pandas, OpenPyXL, `smtplib` (Gmail SMTP + App Password) |
 | Frontend | Node 20+, React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui-style Radix components, Axios, Recharts, Vitest |
 | AI | Claude Code CLI on an existing Claude Pro subscription (no API key) |
 
@@ -127,7 +129,17 @@ npm run dev        # http://127.0.0.1:5173 (API must be running)
 `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` check the frontend.
 Details: [docs/dashboard.md](docs/dashboard.md).
 
-## 8. Tests
+## 8. Reports and email
+
+```powershell
+python scripts/reports.py generate        # reports/job_report_<timestamp>.xlsx
+python scripts/reports.py test-email      # needs SMTP_USERNAME / SMTP_APP_PASSWORD / EMAIL_RECIPIENTS in .env
+python scripts/reports.py digest          # generate + email (once per day unless --force)
+```
+
+Details and Gmail App Password setup: [docs/reporting.md](docs/reporting.md).
+
+## 9. Tests
 
 ```powershell
 pytest backend/tests/unit          # no database needed
@@ -151,6 +163,7 @@ backend/src/job_engine/matching/   M9 screening, scoring, Claude CLI client, out
 config/candidate_profile.example.json   profile import template
 scripts/check_db.py  scripts/seed_reference_data.py
 scripts/manage_profile.py  scripts/match_jobs.py   (M9)
+scripts/reports.py  backend/src/job_engine/reporting/   M11 Excel + email
 frontend/                     M10 React dashboard (src/pages, src/components, src/lib)
 logs/  reports/
 ```
