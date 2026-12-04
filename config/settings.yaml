@@ -1,0 +1,30 @@
+# Non-secret application settings.
+# Secrets (database credentials) belong in .env — never in this file.
+
+app:
+  name: Global Job Discovery Engine
+  version: 0.1.0
+  environment: development   # development | test | production
+  debug: false
+
+api:
+  prefix: /api
+  cors_origins:
+    - http://localhost:5173    # Vite dev server (future React frontend)
+    - http://127.0.0.1:5173
+
+database:
+  pool_size: 5
+  max_overflow: 10
+  pool_timeout: 30        # seconds to wait for a pooled connection
+  pool_recycle: 1800      # seconds before a connection is recycled
+  pool_pre_ping: true
+  connect_timeout: 5      # seconds for a new PostgreSQL connection
+  echo: false             # SQL echo; keep false (may log bound values)
+
+logging:
+  level: INFO
+  directory: logs         # relative to the project root
+  file_name: app.log
+  max_bytes: 5242880      # 5 MB per file
+  backup_count: 5

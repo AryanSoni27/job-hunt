@@ -1,0 +1,124 @@
+"""Candidate-job match evaluations (populated by a future AI milestone)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from job_engine.database.base import Base
+from job_engine.models.enums import MatchRecommendation, str_enum
+from job_engine.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+
+if TYPE_CHECKING:
+    from job_engine.models.candidate import CandidateProfile
+    from job_engine.models.job import Job
+
+_SCORES = ("overall_score", "skill_score", "experience_score", "location_score", "employment_score")
+
+
+def _score(nullable: bool = True) -> Mapped[Any]:
+    return mapped_column(Numeric(5, 2), nullable=nullable)
+
+
+class JobMatchResult(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One evaluation of a job for a candidate profile.
+
+    History: every evaluation is kept. ``is_latest`` marks the current one
+    (at most one per candidate/job, enforced by a partial unique index).
+
+    Skip unchanged work: an evaluation is identified by its inputs —
+    ``job_content_hash`` + ``profile_hash`` + ``model_name`` + ``prompt_version``.
+    The unique constraint on those makes re-evaluating identical inputs impossible;
+    any change to the job text, profile, model or prompt yields a new row.
+    """
+
+    __tablename__ = "job_match_results"
+
+    candidate_profile_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate_profiles.id", ondelete="RESTRICT")
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("jobs.id", ondelete="RESTRICT"), index=True
+    )
+
+    overall_score: Mapped[Decimal] = _score(nullable=False)
+    skill_score: Mapped[Decimal | None] = _score()
+    experience_score: Mapped[Decimal | None] = _score()
+    location_score: Mapped[Decimal | None] = _score()
+    employment_score: Mapped[Decimal | None] = _score()
+    recommendation: Mapped[MatchRecommendation] = mapped_column(
+        str_enum(MatchRecommendation, "match_recommendation")
+    )
+    explanation: Mapped[str | None] = mapped_column(Text)
+    missing_required_skills: Mapped[list[str]] = mapped_column(
+        server_default=text("'[]'::jsonb"), default=list
+    )
+    missing_preferred_skills: Mapped[list[str]] = mapped_column(
+        server_default=text("'[]'::jsonb"), default=list
+    )
+    matching_details: Mapped[dict[str, Any] | None]
+
+    job_content_hash: Mapped[str] = mapped_column(String(64))
+    profile_hash: Mapped[str] = mapped_column(String(64))
+    model_name: Mapped[str] = mapped_column(String(100))
+    prompt_version: Mapped[str] = mapped_column(String(50))
+    is_latest: Mapped[bool] = mapped_column(Boolean, server_default=text("true"), default=True)
+    evaluated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    candidate_profile: Mapped[CandidateProfile] = relationship(back_populates="match_results")
+    job: Mapped[Job] = relationship(back_populates="match_results")
+
+    __table_args__ = (
+        CheckConstraint(
+            " AND ".join(f"({s} IS NULL OR ({s} >= 0 AND {s} <= 100))" for s in _SCORES),
+            name="scores_0_to_100",
+        ),
+        CheckConstraint(
+            "jsonb_typeof(missing_required_skills) = 'array' AND "
+            "jsonb_typeof(missing_preferred_skills) = 'array'",
+            name="missing_skills_are_arrays",
+        ),
+        CheckConstraint(
+            "job_content_hash ~ '^[0-9a-f]{64}$' AND profile_hash ~ '^[0-9a-f]{64}$'",
+            name="hashes_sha256_hex",
+        ),
+        UniqueConstraint(
+            "candidate_profile_id",
+            "job_id",
+            "job_content_hash",
+            "profile_hash",
+            "model_name",
+            "prompt_version",
+            name="uq_job_match_results_inputs",
+        ),
+        Index(
+            "uq_job_match_results_latest",
+            "candidate_profile_id",
+            "job_id",
+            unique=True,
+            postgresql_where=text("is_latest"),
+        ),
+        # "Best current matches for this candidate".
+        Index(
+            "ix_job_match_results_latest_by_score",
+            "candidate_profile_id",
+            text("overall_score DESC"),
+            postgresql_where=text("is_latest"),
+        ),
+    )

@@ -1,0 +1,135 @@
+# Global Job Discovery Engine
+
+A local-first engine for discovering jobs worldwide.
+
+- **M1** — backend foundation: FastAPI app, PostgreSQL connectivity, configuration,
+  logging, Alembic, DB health-check script, tests.
+- **M2** — database schema: 13 tables for candidates, skills, companies, ATS sources,
+  jobs, history, matching, applications and execution logs, plus reference-data seed.
+  See [docs/database-design.md](docs/database-design.md).
+
+No discovery, scraping, AI or UI features yet.
+
+## Technology stack
+
+| Area | Tools |
+|---|---|
+| Backend | Python 3.12+, FastAPI, Uvicorn, Pydantic, Pydantic Settings |
+| Database | PostgreSQL (local only), SQLAlchemy 2.x, psycopg 3, Alembic |
+| Support | PyYAML, python-dotenv, `logging` with rotating files, Pytest |
+| Frontend (later milestone) | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Axios |
+| AI (later milestone) | Claude Code CLI on an existing Claude Pro subscription (no API key) |
+
+## Prerequisites
+
+- Python 3.12+
+- PostgreSQL running locally: a native install **or** Docker Desktop (see below)
+
+All commands below run from the project root (`global-job-engine/`) in PowerShell.
+
+## 1. Virtual environment and dependencies
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+## 2. Environment configuration
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+Leave `DATABASE_URL` empty to build the URL from those values, or set a full
+`postgresql+psycopg://...` URL to override them. `.env` is git-ignored.
+
+Non-secret settings (app name, CORS origins, pool sizes, logging) live in
+`config/settings.yaml`. Invalid or missing settings stop the app at startup with a
+clear `ConfigurationError`.
+
+## 3. Create the PostgreSQL database
+
+**Option A — native PostgreSQL:**
+
+```powershell
+psql -h localhost -U postgres -c "CREATE DATABASE global_job_engine;"
+```
+
+**Option B — Docker** (uses the `DB_*` values from `.env`). Set `DB_HOST=127.0.0.1` (the
+container binds IPv4 only; `localhost` may try IPv6 first and stall) and `DB_PORT=15432`
+(avoids a native PostgreSQL on 5432 and Windows' reserved port ranges — check with
+`netsh interface ipv4 show excludedportrange protocol=tcp`). The database is created automatically:
+
+```powershell
+docker compose up -d
+```
+
+## 4. Check database connectivity
+
+```powershell
+python scripts/check_db.py
+```
+
+Exit code `0` = connected, `1` = connection/query failed, `2` = invalid configuration.
+
+## 5. Run migrations
+
+```powershell
+python -m alembic -c backend/alembic.ini upgrade head
+```
+
+Other commands:
+
+```powershell
+python -m alembic -c backend/alembic.ini revision --autogenerate -m "describe change"
+python -m alembic -c backend/alembic.ini current
+python -m alembic -c backend/alembic.ini downgrade -1
+```
+
+The database URL comes from the app settings; `alembic.ini` holds no credentials.
+
+Then load reference data (supported ATS providers; safe to re-run):
+
+```powershell
+python scripts/seed_reference_data.py
+```
+
+Schema details, allowed status values and local reset steps: [docs/database-design.md](docs/database-design.md).
+
+## 6. Start the API
+
+```powershell
+uvicorn job_engine.main:app --app-dir backend/src --reload
+```
+
+- Health: <http://127.0.0.1:8000/api/health>
+- DB health: <http://127.0.0.1:8000/api/health/db> (503 when PostgreSQL is unreachable)
+- OpenAPI docs: <http://127.0.0.1:8000/api/docs>
+
+Logs go to the console and `logs/app.log` (rotating). Passwords and tokens are redacted.
+
+## 7. Tests
+
+```powershell
+pytest backend/tests/unit          # no database needed
+pytest backend/tests/integration   # needs PostgreSQL from .env and `alembic upgrade head`
+pytest                             # everything
+```
+
+Integration tests fail (they do not skip) when PostgreSQL is unreachable. Schema tests run in a
+separate `<DB_NAME>_test` database that they create, migrate and roll back automatically.
+
+## Project layout
+
+```
+config/settings.yaml          non-secret settings
+backend/src/job_engine/       application package (api, config, database, models, utils)
+backend/migrations/           Alembic environment and revisions
+backend/alembic.ini
+backend/tests/{unit,integration}
+docs/database-design.md       schema, ER diagram, constraints, indexes
+scripts/check_db.py  scripts/seed_reference_data.py
+logs/  reports/
+```

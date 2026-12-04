@@ -1,0 +1,165 @@
+"""Allowed values for status/type columns.
+
+Stored as VARCHAR + CHECK constraint (not native PostgreSQL ENUM types): adding a
+value is a simple constraint swap in a migration instead of ``ALTER TYPE``, and
+the Python enums below remain the single source of truth.
+"""
+
+from enum import StrEnum
+
+from sqlalchemy import Enum as SAEnum
+
+
+def str_enum(enum_cls: type[StrEnum], name: str) -> SAEnum:
+    """VARCHAR column restricted by a named CHECK constraint to the enum's values."""
+    return SAEnum(
+        enum_cls,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        validate_strings=True,
+        length=32,
+        values_callable=lambda cls: [member.value for member in cls],
+    )
+
+
+class RemotePreference(StrEnum):
+    REMOTE = "remote"
+    HYBRID = "hybrid"
+    ONSITE = "onsite"
+    ANY = "any"
+
+
+class SkillCategory(StrEnum):
+    PROGRAMMING_LANGUAGE = "programming_language"
+    FRAMEWORK = "framework"
+    LIBRARY = "library"
+    DATABASE = "database"
+    CLOUD = "cloud"
+    DEVOPS = "devops"
+    TOOL = "tool"
+    METHODOLOGY = "methodology"
+    DOMAIN = "domain"
+    SOFT_SKILL = "soft_skill"
+    OTHER = "other"
+
+
+class ProficiencyLevel(StrEnum):
+    BEGINNER = "beginner"
+    INTERMEDIATE = "intermediate"
+    ADVANCED = "advanced"
+    EXPERT = "expert"
+
+
+class DiscoverySource(StrEnum):
+    MANUAL = "manual"
+    SEED_LIST = "seed_list"
+    SEARCH_ENGINE = "search_engine"
+    ATS_DIRECTORY = "ats_directory"
+    JOB_BOARD = "job_board"
+    OTHER = "other"
+
+
+class AtsProviderType(StrEnum):
+    ATS = "ats"
+    HRIS = "hris"  # HR suites with a built-in careers module (e.g. Workday, Personio)
+    JOB_BOARD = "job_board"
+    OTHER = "other"
+
+
+class CareerSourceType(StrEnum):
+    ATS_BOARD = "ats_board"  # requires ats_provider_id + board_identifier
+    CAREER_PAGE = "career_page"  # custom company careers page
+    OTHER = "other"
+
+
+class JobStatus(StrEnum):
+    ACTIVE = "active"
+    EXPIRED = "expired"  # no longer seen at the source
+    CLOSED = "closed"  # explicitly closed by the employer
+    ARCHIVED = "archived"  # hidden locally; kept for history
+
+
+class EmploymentType(StrEnum):
+    FULL_TIME = "full_time"
+    PART_TIME = "part_time"
+    CONTRACT = "contract"
+    TEMPORARY = "temporary"
+    INTERNSHIP = "internship"
+    FREELANCE = "freelance"
+    OTHER = "other"
+
+
+class SeniorityLevel(StrEnum):
+    INTERN = "intern"
+    ENTRY = "entry"
+    JUNIOR = "junior"
+    MID = "mid"
+    SENIOR = "senior"
+    LEAD = "lead"
+    PRINCIPAL = "principal"
+    MANAGER = "manager"
+    DIRECTOR = "director"
+    EXECUTIVE = "executive"
+
+
+class RemoteType(StrEnum):
+    REMOTE = "remote"
+    HYBRID = "hybrid"
+    ONSITE = "onsite"
+    UNKNOWN = "unknown"
+
+
+class SalaryPeriod(StrEnum):
+    HOURLY = "hourly"
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+    YEARLY = "yearly"
+
+
+class DiscoveryRunType(StrEnum):
+    MANUAL = "manual"
+    SCHEDULED = "scheduled"
+    SINGLE_COMPANY = "single_company"
+    SINGLE_SOURCE = "single_source"
+
+
+class RunStatus(StrEnum):
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    PARTIALLY_SUCCEEDED = "partially_succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class JobChangeType(StrEnum):
+    CREATED = "created"
+    UPDATED = "updated"
+    REOPENED = "reopened"
+    EXPIRED = "expired"
+    CLOSED = "closed"
+
+
+class MatchRecommendation(StrEnum):
+    STRONG_MATCH = "strong_match"
+    GOOD_MATCH = "good_match"
+    PARTIAL_MATCH = "partial_match"
+    POOR_MATCH = "poor_match"
+
+
+class ApplicationStatus(StrEnum):
+    SAVED = "saved"
+    APPLIED = "applied"
+    ASSESSMENT = "assessment"
+    INTERVIEW = "interview"
+    OFFER = "offer"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+
+
+class ExecutionStatus(StrEnum):
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    SKIPPED = "skipped"
