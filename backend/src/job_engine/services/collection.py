@@ -26,8 +26,8 @@ from job_engine.config.settings import Settings
 from job_engine.database.connection import Database
 from job_engine.http_client import HttpClient, HttpError
 from job_engine.models.ats_provider import AtsProvider
-from job_engine.models.company import CompanyCareerSource
-from job_engine.models.enums import DiscoveryRunType, ExecutionStatus, RunStatus
+from job_engine.models.company import Company, CompanyCareerSource
+from job_engine.models.enums import DiscoveryRunType, ExecutionStatus, ReviewStatus, RunStatus
 from job_engine.models.job_history import JobDiscoveryRun
 from job_engine.services.execution_log import record_execution
 from job_engine.services.job_ingest import ingest_jobs
@@ -101,16 +101,21 @@ class CollectionService:
         source_ids: list[uuid.UUID] | None = None,
         provider: str | None = None,
     ) -> list[CompanyCareerSource]:
-        """Active ATS-board sources whose provider has an adapter."""
+        """Active, verified ATS-board sources of active, verified companies whose
+        provider has a collectable adapter (pending_review discoveries are never fetched)."""
         stmt = (
             select(CompanyCareerSource)
             .join(AtsProvider, CompanyCareerSource.ats_provider_id == AtsProvider.id)
+            .join(Company, CompanyCareerSource.company_id == Company.id)
             .options(joinedload(CompanyCareerSource.company),
                      joinedload(CompanyCareerSource.ats_provider))
             .where(
                 CompanyCareerSource.is_active.is_(True),
                 AtsProvider.is_active.is_(True),
                 CompanyCareerSource.board_identifier.is_not(None),
+                CompanyCareerSource.review_status == ReviewStatus.VERIFIED,
+                Company.is_active.is_(True),
+                Company.review_status == ReviewStatus.VERIFIED,
             )
             .order_by(CompanyCareerSource.created_at)
         )

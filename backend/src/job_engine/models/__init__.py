@@ -3,7 +3,7 @@
 from job_engine.models.application import JobApplication
 from job_engine.models.ats_provider import AtsProvider
 from job_engine.models.candidate import CandidateProfile, CandidateSkill
-from job_engine.models.company import Company, CompanyCareerSource
+from job_engine.models.company import Company, CompanyCareerSource, CompanyDiscoveryRecord
 from job_engine.models.execution_log import SystemExecutionLog
 from job_engine.models.job import Job, JobSkill
 from job_engine.models.job_history import JobDiscoveryRun, JobSourceHistory
@@ -16,6 +16,7 @@ __all__ = [
     "CandidateSkill",
     "Company",
     "CompanyCareerSource",
+    "CompanyDiscoveryRecord",
     "Job",
     "JobApplication",
     "JobDiscoveryRun",

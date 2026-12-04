@@ -54,10 +54,20 @@ class ProficiencyLevel(StrEnum):
 class DiscoverySource(StrEnum):
     MANUAL = "manual"
     SEED_LIST = "seed_list"
+    CSV_IMPORT = "csv_import"  # user-provided company list
+    PUBLIC_DIRECTORY = "public_directory"  # e.g. curated GitHub company lists
     SEARCH_ENGINE = "search_engine"
     ATS_DIRECTORY = "ats_directory"
     JOB_BOARD = "job_board"
     OTHER = "other"
+
+
+class ReviewStatus(StrEnum):
+    """Trust level of a discovered record; only ``verified`` sources are collected."""
+
+    PENDING_REVIEW = "pending_review"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
 
 
 class AtsProviderType(StrEnum):
@@ -123,6 +133,9 @@ class DiscoveryRunType(StrEnum):
     SCHEDULED = "scheduled"
     SINGLE_COMPANY = "single_company"
     SINGLE_SOURCE = "single_source"
+    COMPANY_IMPORT = "company_import"  # CSV import (no job collection)
+    COMPANY_DISCOVERY = "company_discovery"  # public directory adapters
+    CAREER_DETECTION = "career_detection"  # careers page / ATS board detection
 
 
 class RunStatus(StrEnum):

@@ -14,7 +14,11 @@ from sqlalchemy import select
 from job_engine.api.dependencies import DbSessionDep, SettingsDep
 from job_engine.ats import provider_support, supported_providers
 from job_engine.models.job_history import JobDiscoveryRun
-from job_engine.services.collection import CollectionService, RunAlreadyActiveError
+from job_engine.services.collection import (
+    COLLECTION_RUN_TYPES,
+    CollectionService,
+    RunAlreadyActiveError,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/collection", tags=["collection"])
@@ -96,7 +100,9 @@ def start_collection(body: CollectionRequest, background: BackgroundTasks,
 def list_runs(session: DbSessionDep,
               limit: Annotated[int, Query(ge=1, le=100)] = 20) -> list[RunSummary]:
     runs = session.scalars(
-        select(JobDiscoveryRun).order_by(JobDiscoveryRun.started_at.desc()).limit(limit)
+        select(JobDiscoveryRun)
+        .where(JobDiscoveryRun.run_type.in_(COLLECTION_RUN_TYPES))  # company runs: /discovery/runs
+        .order_by(JobDiscoveryRun.started_at.desc()).limit(limit)
     ).all()
     return [_summary(r) for r in runs]
 

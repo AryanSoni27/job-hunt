@@ -19,7 +19,7 @@ from job_engine.models import (
     JobSourceHistory,
     SystemExecutionLog,
 )
-from job_engine.models.enums import CareerSourceType, JobStatus, RunStatus
+from job_engine.models.enums import CareerSourceType, JobStatus, ReviewStatus, RunStatus
 from job_engine.services.collection import CollectionService, RunAlreadyActiveError
 from tests.helpers import FakeTransport, load_fixture, make_client
 
@@ -32,7 +32,7 @@ def add_source(db, provider: str, board: str, company_name: str = "Example Corp"
         company = session.scalar(select(Company).where(Company.website_domain == domain))
         if company is None:
             company = Company(name=company_name, normalized_name=company_name.lower(),
-                              website_domain=domain)
+                              website_domain=domain, review_status=ReviewStatus.VERIFIED)
             session.add(company)
         prov = session.scalar(select(AtsProvider).where(AtsProvider.normalized_name == provider))
         source = CompanyCareerSource(

@@ -41,3 +41,12 @@ http:
 collection:
   max_dry_run_sources: 10   # API dry-runs execute synchronously; keep them small
   stale_run_hours: 6        # a "running" run older than this no longer blocks new runs
+
+discovery:                  # company discovery (no job collection)
+  max_csv_bytes: 5242880    # 5 MB upload cap
+  max_csv_rows: 5000
+  directory_default_limit: 200   # candidates per public-directory run
+  directory_max_limit: 2000
+  detection_max_pages_per_company: 5   # page fetches per company (robots.txt excluded)
+  detection_batch_limit: 50
+  career_paths: ["/careers", "/jobs", "/company/careers", "/about/careers", "/join-us"]

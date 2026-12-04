@@ -15,7 +15,7 @@ from .conftest import run_alembic
 pytestmark = pytest.mark.integration
 
 M1_BASELINE = "f32c2045b7f6"
-M2_HEAD = "5accdd93b5cb"
+HEAD = "2c8d583e4648"  # latest migration (M5)
 
 
 def _tables(engine: Engine) -> set[str]:
@@ -28,7 +28,7 @@ def _version(engine: Engine) -> str | None:
 
 
 def test_upgrade_creates_every_model_table(migrated_engine: Engine):
-    assert _version(migrated_engine) == M2_HEAD
+    assert _version(migrated_engine) == HEAD
     assert _tables(migrated_engine) == set(Base.metadata.tables)
 
 
@@ -62,5 +62,5 @@ def test_downgrade_to_m1_then_upgrade_again(migrated_engine: Engine):
             assert conn.scalar(text("SELECT to_regproc('set_updated_at')")) is None
     finally:
         run_alembic(migrated_engine, "upgrade", "head")
-    assert _version(migrated_engine) == M2_HEAD
+    assert _version(migrated_engine) == HEAD
     assert _tables(migrated_engine) == set(Base.metadata.tables)

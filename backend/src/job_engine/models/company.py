@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
@@ -18,13 +18,14 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from job_engine.database.base import Base
-from job_engine.models.enums import CareerSourceType, DiscoverySource, str_enum
-from job_engine.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+from job_engine.models.enums import CareerSourceType, DiscoverySource, ReviewStatus, str_enum
+from job_engine.models.mixins import CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from job_engine.utils.logger import redact
 
 if TYPE_CHECKING:
     from job_engine.models.ats_provider import AtsProvider
     from job_engine.models.job import Job
+    from job_engine.models.job_history import JobDiscoveryRun
 
 
 class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -54,9 +55,20 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         server_default=DiscoverySource.MANUAL.value,
         default=DiscoverySource.MANUAL,
     )
+    # Discovered companies start as pending_review; manual additions are verified.
+    review_status: Mapped[ReviewStatus] = mapped_column(
+        str_enum(ReviewStatus, "review_status"),
+        server_default=ReviewStatus.PENDING_REVIEW.value,
+        default=ReviewStatus.PENDING_REVIEW,
+    )
+    review_notes: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None]
 
     career_sources: Mapped[list[CompanyCareerSource]] = relationship(back_populates="company")
     jobs: Mapped[list[Job]] = relationship(back_populates="company")
+    discovery_records: Mapped[list[CompanyDiscoveryRecord]] = relationship(
+        back_populates="company"
+    )
 
     __table_args__ = (
         CheckConstraint("length(btrim(name)) > 0", name="name_not_blank"),
@@ -78,6 +90,7 @@ class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             postgresql_where=text("website_domain IS NULL"),
         ),
         Index("ix_companies_normalized_name", "normalized_name"),
+        Index("ix_companies_review_status", "review_status"),
     )
 
 
@@ -101,6 +114,17 @@ class CompanyCareerSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_checked_at: Mapped[datetime | None]
     last_successful_fetch_at: Mapped[datetime | None]
     last_error: Mapped[str | None] = mapped_column(Text)
+    # Only verified sources are collected. Auto-detected sources start pending_review
+    # unless the detection was unambiguous.
+    review_status: Mapped[ReviewStatus] = mapped_column(
+        str_enum(ReviewStatus, "review_status"),
+        server_default=ReviewStatus.VERIFIED.value,
+        default=ReviewStatus.VERIFIED,
+    )
+    detection_method: Mapped[str | None] = mapped_column(String(50))  # manual, url_pattern, page_link...
+    detection_details: Mapped[dict[str, Any]] = mapped_column(
+        server_default=text("'{}'::jsonb"), default=dict
+    )
 
     company: Mapped[Company] = relationship(back_populates="career_sources")
     ats_provider: Mapped[AtsProvider | None] = relationship(back_populates="career_sources")
@@ -124,4 +148,40 @@ class CompanyCareerSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("ats_provider_id IS NOT NULL AND board_identifier IS NOT NULL"),
         ),
+        CheckConstraint("jsonb_typeof(detection_details) = 'object'",
+                        name="detection_details_is_object"),
+    )
+
+
+class CompanyDiscoveryRecord(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """Provenance: every time a source (CSV row, directory entry, manual add...)
+    reported a company. The same observation is stored once."""
+
+    __tablename__ = "company_discovery_records"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="RESTRICT"), index=True
+    )
+    discovery_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("job_discovery_runs.id", ondelete="SET NULL"), index=True
+    )
+    discovery_source: Mapped[DiscoverySource] = mapped_column(
+        str_enum(DiscoverySource, "discovery_source")
+    )
+    source_name: Mapped[str] = mapped_column(String(100))  # e.g. csv:companies.csv
+    source_reference: Mapped[str] = mapped_column(String(1000))  # URL / row / entry id
+    raw_data: Mapped[dict[str, Any]] = mapped_column(
+        server_default=text("'{}'::jsonb"), default=dict
+    )
+
+    company: Mapped[Company] = relationship(back_populates="discovery_records")
+    discovery_run: Mapped[JobDiscoveryRun | None] = relationship()
+
+    __table_args__ = (
+        Index(
+            "uq_company_discovery_records_observation",
+            "company_id", "source_name", "source_reference",
+            unique=True,
+        ),
+        CheckConstraint("jsonb_typeof(raw_data) = 'object'", name="raw_data_is_object"),
     )

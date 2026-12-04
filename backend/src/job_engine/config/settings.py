@@ -87,6 +87,20 @@ class CollectionConfig(BaseModel):
     stale_run_hours: float = Field(default=6, gt=0)
 
 
+class DiscoveryConfig(BaseModel):
+    """Company discovery (M5): limits that protect against accidental mass changes."""
+
+    max_csv_bytes: int = Field(default=5 * 1024 * 1024, gt=0)
+    max_csv_rows: int = Field(default=5000, ge=1)
+    directory_default_limit: int = Field(default=200, ge=1)
+    directory_max_limit: int = Field(default=2000, ge=1)
+    detection_max_pages_per_company: int = Field(default=5, ge=1, le=20)
+    detection_batch_limit: int = Field(default=50, ge=1)
+    career_paths: list[str] = Field(default_factory=lambda: [
+        "/careers", "/jobs", "/company/careers", "/about/careers", "/join-us",
+    ])
+
+
 class YamlConfig(BaseModel):
     app: AppConfig
     api: ApiConfig = Field(default_factory=ApiConfig)
@@ -94,6 +108,7 @@ class YamlConfig(BaseModel):
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     http: HttpConfig = Field(default_factory=HttpConfig)
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
+    discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
 
 
 class DatabaseEnvSettings(BaseSettings):
@@ -162,6 +177,7 @@ class Settings(BaseModel):
     project_root: Path
     http: HttpConfig = Field(default_factory=HttpConfig)
     collection: CollectionConfig = Field(default_factory=CollectionConfig)
+    discovery: DiscoveryConfig = Field(default_factory=DiscoveryConfig)
 
     @property
     def safe_database_url(self) -> str:
@@ -230,6 +246,7 @@ def load_settings(
         logging=yaml_config.logging,
         http=yaml_config.http,
         collection=yaml_config.collection,
+        discovery=yaml_config.discovery,
         database_url=build_database_url(env_settings),
         project_root=project_root or PROJECT_ROOT,
     )

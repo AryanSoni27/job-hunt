@@ -268,3 +268,17 @@ python scripts/seed_reference_data.py
 
 Integration tests use a separate `<DB_NAME>_test` database, which they create and rebuild
 automatically, so running them never touches development data.
+
+## M5 additions (migration `2c8d583e4648`)
+
+- `companies.review_status` (`pending_review|verified|rejected`, default `pending_review`;
+  pre-M5 rows migrated to `verified`), `review_notes`, `reviewed_at`.
+- `company_career_sources.review_status` (default `verified` for manual sources),
+  `detection_method`, `detection_details` (JSONB object).
+- `company_discovery_records` — provenance: `company_id` (RESTRICT),
+  `discovery_run_id` (SET NULL), `discovery_source`, `source_name`, `source_reference`,
+  `raw_data`; unique `(company_id, source_name, source_reference)`.
+- New enum values: `discovery_source` += `csv_import`, `public_directory`;
+  `job_discovery_runs.run_type` += `company_import`, `company_discovery`, `career_detection`.
+
+Details: `docs/company-discovery.md`.

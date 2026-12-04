@@ -7,6 +7,7 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - M1 (project foundation) — done.
 - M2 (database schema) — done. Design: `docs/database-design.md`.
 - M3/M4 (ATS collection) — done. `docs/ats-integrations.md`.
+- M5 (company discovery) — done. `docs/company-discovery.md`.
 - Do not start a new milestone unless asked.
 
 ## Layout
@@ -16,6 +17,8 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
   - `ats/` — one adapter per ATS provider + registry (`support_level`: supported/partial/unsupported)
   - `services/` — normalization, job ingest (upsert + history), collection runs
   - `http_client.py` — polite HTTP client (UA, delays, retries, size cap)
+  - `discovery/` — company discovery sources (CSV, public lists); `services/safe_fetch.py` — SSRF/robots-safe page fetching
+  - `utils/urls.py` — canonical URLs, company domains; `utils/text.py` — name keys
   - `config/settings.py` — YAML (`config/settings.yaml`) + env (`.env`) → validated `Settings`
   - `database/` — `Base` (declarative), `Database` (engine, pool, sessions), `check_connection`, `seed.py`
   - `models/` — one module per domain; `enums.py` (status values), `mixins.py` (UUID/timestamps)
@@ -39,9 +42,12 @@ Frontend (React + TS + Vite + Tailwind + shadcn/ui) arrives in a later milestone
 - DB check: `python scripts/check_db.py`
 - Migrations: `python -m alembic -c backend/alembic.ini upgrade head`
 - Seed: `python scripts/seed_reference_data.py`
+- Discover: `python scripts/discover_companies.py {sources|import-csv|run|detect} [--dry-run]`
 - Collect: `python scripts/collect_jobs.py [--provider X] [--dry-run] [--preview provider:board]`
 - Tests: `pytest backend/tests/unit` / `pytest backend/tests/integration`
 
 ## Collection rules
 - Check robots.txt before adding a provider/endpoint; never bypass auth, CAPTCHAs or anti-bot.
 - A failed fetch must never close jobs.
+- Discovered companies/sources start `pending_review`; collection uses only verified sources of verified companies.
+- Fetch company websites only through `SafeFetcher` (robots.txt + SSRF checks).

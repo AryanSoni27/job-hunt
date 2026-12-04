@@ -1,0 +1,9 @@
+Company Name,Website,Careers URL,Industry,Country,HQ,Notes
+Acme Software Pvt. Ltd.,https://www.acme-software.com,https://acme-software.com/careers,Software,India,Pune,first
+Globex,globex.io,https://boards.greenhouse.io/globex,Fintech,Germany,Berlin,
+Initech,,https://jobs.lever.co/initech,,,,
+,https://nameless.example.org,,,,,missing name
+Careers,https://careers-only.com,,,,,generic name
+Acme Software,https://acme-software.com/about,,Enterprise Software,,,duplicate by domain
+Hooli,https://www.linkedin.com/company/hooli,,,USA,,linkedin is not a website
+
