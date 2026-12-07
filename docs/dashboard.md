@@ -49,7 +49,7 @@ The API base URL comes from `VITE_API_BASE_URL` (default `http://127.0.0.1:8000/
 ### Job filters
 
 Filters live in the URL query string, so a filtered view can be bookmarked and the browser back
-button works. Supported: `q` (title or company, wildcards escaped), `country` (`unknown` = not
+button works. Supported: `q` (substring of title or company, plus whole words in the description — `java` does not match "JavaScript"; `search_description=false` limits it to title/company; wildcards and regex syntax escaped), `country` (`unknown` = not
 stated), `location`, `remote_type`, `max_experience` (jobs with no stated experience are kept
 unless `include_unknown_experience=false`), `provider` (ATS key or `career_page`), `status`
 (`active` default, `all`), `min_score`, `recommendation`, `first_seen_days`, `sort`

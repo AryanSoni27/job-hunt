@@ -43,6 +43,7 @@ def job_facets(session: DbSessionDep) -> dict[str, Any]:
 def list_jobs(
     session: DbSessionDep,
     q: Annotated[str | None, Query(max_length=200)] = None,
+    search_description: bool = True,
     country: Annotated[str | None, Query(max_length=100)] = None,
     location: Annotated[str | None, Query(max_length=200)] = None,
     remote_type: RemoteType | None = None,
@@ -63,8 +64,10 @@ def list_jobs(
     offset: Offset = 0,
 ) -> dict[str, Any]:
     """Searchable, filterable, sorted job inventory (server-side pagination).
-    ``country=unknown`` / ``employment_type=unknown`` select jobs where it is not stated."""
-    f = dash.JobFilters(q=q, country=country, location=location, remote_type=remote_type,
+    ``country=unknown`` / ``employment_type=unknown`` select jobs where it is not stated.
+    ``q`` matches title/company (substring) and, unless ``search_description=false``, whole
+    words in the description (``java`` does not match "JavaScript")."""
+    f = dash.JobFilters(q=q, search_description=search_description, country=country, location=location, remote_type=remote_type,
                         employment_type=employment_type, status=job_status, provider=provider,
                         company_id=company_id, max_experience=max_experience,
                         include_unknown_experience=include_unknown_experience, min_score=min_score,

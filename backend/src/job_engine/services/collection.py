@@ -324,7 +324,7 @@ class CollectionService:
         with self.db.session() as session:
             run = session.get(JobDiscoveryRun, run_id)
             run.status = RunStatus(report.status)
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = max(datetime.now(timezone.utc), run.started_at)  # DB clock set started_at; never earlier
             run.companies_processed = len({s.company for s in report.sources})
             run.sources_processed = len(report.sources)
             run.jobs_discovered = totals["fetched"]

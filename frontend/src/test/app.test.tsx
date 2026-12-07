@@ -76,7 +76,7 @@ describe("job filters", () => {
     await user.selectOptions(await screen.findByLabelText("Country"), "India");
     await waitFor(() => expect(mocked.jobs).toHaveBeenLastCalledWith({ limit: 25, offset: 0, country: "India" }, expect.anything()));
 
-    await user.type(screen.getByLabelText("Title or company"), "spring{Enter}");
+    await user.type(screen.getByLabelText("Keyword (title, company, description)"), "spring{Enter}");
     await waitFor(() => expect(mocked.jobs).toHaveBeenLastCalledWith(
       expect.objectContaining({ country: "India", q: "spring" }), expect.anything()));
   });

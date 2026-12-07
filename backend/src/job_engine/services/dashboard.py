@@ -6,6 +6,7 @@ endpoint returns whole tables. Values are shown as stored: missing data stays
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -54,6 +55,20 @@ def _like(text: str) -> str:
     return f"%{escaped}%"
 
 
+def _word_regex(text: str) -> str | None:
+    """PostgreSQL ARE matching ``text`` as whole word(s), case-insensitively via ``~*``.
+
+    ``java`` matches "Java" and "Java/Go" but not "JavaScript"; ``spring boot`` allows any
+    whitespace between the words; punctuation is literal (``c++``, ``node.js``)."""
+    words = "".join(ch if ch.isprintable() else " " for ch in text).split()
+    if not words:
+        return None
+    body = r"\s+".join(re.sub(r"(\W)", r"\\\1", w) for w in words)
+    start = r"\m" if re.match(r"\w", words[0]) else ""
+    end = r"\M" if re.search(r"\w$", words[-1]) else ""
+    return f"{start}{body}{end}"
+
+
 def active_profile_id(session: Session, profile_id: uuid.UUID | None = None) -> uuid.UUID | None:
     """The given profile, else the single active profile, else None."""
     if profile_id is not None:
@@ -66,6 +81,7 @@ def active_profile_id(session: Session, profile_id: uuid.UUID | None = None) -> 
 @dataclass
 class JobFilters:
     q: str | None = None
+    search_description: bool = True  # q also matches whole words in the job description
     country: str | None = None
     location: str | None = None
     remote_type: RemoteType | None = None
@@ -101,7 +117,10 @@ def _job_query(f: JobFilters, profile_id: uuid.UUID | None, now: datetime) -> Se
         stmt = stmt.where(Job.duplicate_of_job_id.is_(None))
     if f.q:
         pattern = _like(f.q)
-        stmt = stmt.where(or_(Job.title.ilike(pattern, escape="\\"), Company.name.ilike(pattern, escape="\\")))
+        matches = [Job.title.ilike(pattern, escape="\\"), Company.name.ilike(pattern, escape="\\")]
+        if f.search_description and (word := _word_regex(f.q)):
+            matches.append(Job.description_text.op("~*")(word))
+        stmt = stmt.where(or_(*matches))
     if f.country:
         stmt = stmt.where(Job.country.is_(None)) if f.country == "unknown" else stmt.where(Job.country == f.country)
     if f.location:

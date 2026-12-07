@@ -64,7 +64,8 @@ def seeded(committed_db):
                    remote_type=RemoteType.ONSITE, employment_type=EmploymentType.FULL_TIME,
                    experience_min_years=Decimal(1), experience_max_years=Decimal(3),
                    description_text="Java and Spring Boot.", application_url="https://acme.example/apply/1")
-        remote = job("Backend Engineer", src, acme, remote_type=RemoteType.REMOTE, experience_min_years=Decimal(5))
+        remote = job("Backend Engineer", src, acme, remote_type=RemoteType.REMOTE, experience_min_years=Decimal(5),
+                     description_text="Our stack: Kotlin, Spring   Boot and JavaScript (C++ a plus).")
         old = job("Old Role", page, beta, status=JobStatus.EXPIRED, closed_at=NOW)
         old.first_seen_at = NOW - timedelta(days=40)
         s.add(JobSourceHistory(job_id=java.id, change_type=JobChangeType.CREATED, new_values={"title": java.title}))
@@ -91,6 +92,18 @@ def client(seeded):
 def titles(resp) -> list[str]:
     assert resp.status_code == 200, resp.text
     return [i["title"] for i in resp.json()["items"]]
+
+
+def test_job_search_matches_whole_words_in_descriptions(client):
+    c, _ = client
+    assert titles(c.get("/api/jobs", params={"q": "kotlin"})) == ["Backend Engineer"]
+    assert titles(c.get("/api/jobs", params={"q": "kotlin", "search_description": "false"})) == []
+    assert titles(c.get("/api/jobs", params={"q": "java"})) == ["Java Developer"]  # not "JavaScript"
+    assert titles(c.get("/api/jobs", params={"q": "javascript"})) == ["Backend Engineer"]
+    assert set(titles(c.get("/api/jobs", params={"q": "spring boot"}))) == {"Java Developer", "Backend Engineer"}
+    assert titles(c.get("/api/jobs", params={"q": "c++"})) == ["Backend Engineer"]  # punctuation is literal
+    assert titles(c.get("/api/jobs", params={"q": "spr"})) == []  # whole words only in descriptions
+    assert c.get("/api/jobs", params={"q": "(java]"}).status_code == 200  # regex syntax is escaped
 
 
 def test_job_list_filters_sort_and_pagination(client):

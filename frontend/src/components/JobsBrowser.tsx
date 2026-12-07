@@ -104,7 +104,7 @@ function FilterBar({ facets, params, setParams }: { facets: Facets | null; param
   return (
     <form onSubmit={submit} className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Job filters">
       <div className="col-span-2 sm:col-span-3 lg:col-span-2">
-        <Label htmlFor="f-q">Title or company</Label>
+        <Label htmlFor="f-q" title="Matches the title or company, and whole words in the job description">Keyword (title, company, description)</Label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden />
           <Input id="f-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Java backend" className="pl-8" />
